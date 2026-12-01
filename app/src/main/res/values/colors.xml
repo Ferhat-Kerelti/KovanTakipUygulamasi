@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="amber_primary">#D97706</color>
+    <color name="amber_primary_dark">#B45309</color>
+    <color name="amber_light">#FEF3C7</color>
     <color name="amber_bg">#FFFBEB</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="card_stroke">#EFE2C6</color>
     <color name="text_dark">#1F2937</color>
     <color name="text_muted">#6B7280</color>
+    <color name="status_ok">#15803D</color>
+    <color name="status_ok_bg">#DCFCE7</color>
+    <color name="status_warn">#B45309</color>
+    <color name="status_warn_bg">#FEF3C7</color>
+    <color name="status_danger">#B91C1C</color>
+    <color name="status_danger_bg">#FEE2E2</color>
+    <color name="neutral_btn_bg">#F3F4F6</color>
+    <color name="neutral_btn_stroke">#D1D5DB</color>
 </resources>
