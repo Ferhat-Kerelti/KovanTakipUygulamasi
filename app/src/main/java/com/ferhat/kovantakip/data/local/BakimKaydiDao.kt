@@ -1,0 +1,28 @@
+package com.ferhat.kovantakip.data.local
+
+import androidx.lifecycle.LiveData
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.ferhat.kovantakip.model.BakimKaydiEntity
+
+@Dao
+interface BakimKaydiDao {
+
+    @Query("SELECT * FROM bakim_kayitlari WHERE kovan_id = :kovanId ORDER BY bakim_tarihi DESC")
+    fun kovanBakimlariniIzle(kovanId: String): LiveData<List<BakimKaydiEntity>>
+
+    @Query("SELECT * FROM bakim_kayitlari WHERE kovan_id = :kovanId ORDER BY bakim_tarihi DESC")
+    suspend fun kovanBakimlariniGetir(kovanId: String): List<BakimKaydiEntity>
+
+    @Query("SELECT COUNT(*) FROM bakim_kayitlari WHERE user_id = :userId AND senkronize_edildi_mi = 0")
+    fun senkronizeEdilmemisBakimSayisi(userId: String): LiveData<Int>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun ekle(kayit: BakimKaydiEntity)
+
+    @Delete
+    suspend fun sil(kayit: BakimKaydiEntity)
+}

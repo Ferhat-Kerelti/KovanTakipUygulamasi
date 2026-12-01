@@ -1,0 +1,38 @@
+package com.ferhat.kovantakip.data.local
+
+import androidx.lifecycle.LiveData
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.ferhat.kovantakip.model.KovanEntity
+
+@Dao
+interface KovanDao {
+
+    @Query("SELECT * FROM kovanlar WHERE user_id = :userId ORDER BY son_bakim_tarihi DESC")
+    fun kullaniciKovanlariniIzle(userId: String): LiveData<List<KovanEntity>>
+
+    @Query("SELECT * FROM kovanlar WHERE kovan_id = :kovanId LIMIT 1")
+    fun kovanIzle(kovanId: String): LiveData<KovanEntity?>
+
+    @Query("SELECT * FROM kovanlar WHERE kovan_id = :kovanId LIMIT 1")
+    suspend fun idIleGetir(kovanId: String): KovanEntity?
+
+    @Query("SELECT COUNT(*) FROM kovanlar WHERE user_id = :userId")
+    suspend fun kovanSayisi(userId: String): Int
+
+    @Query("SELECT COUNT(*) FROM kovanlar WHERE user_id = :userId AND senkronize_edildi_mi = 0")
+    fun senkronizeEdilmemisKovanSayisi(userId: String): LiveData<Int>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun ekle(kovan: KovanEntity)
+
+    @Update
+    suspend fun guncelle(kovan: KovanEntity)
+
+    @Delete
+    suspend fun sil(kovan: KovanEntity)
+}
