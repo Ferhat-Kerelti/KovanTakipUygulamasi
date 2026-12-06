@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Kovan Takip Uygulaması - Cloud Firestore Güvenlik Kuralları (Owner-Only Access)
+// Her kullanıcı yalnızca kendi Firebase Auth UID'sine (request.auth.uid) ait
+// profil, kovan ve bakım kayıtlarını okuyabilir, ekleyebilir, güncelleyebilir ve silebilir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidKovan(data, userId) {
+      return data.user_id == userId
+          && data.kovan_no_adi is string
+          && data.kovan_no_adi.size() > 0
+          && data.kovan_no_adi.size() <= 80
+          && data.cerceve_sayisi is int
+          && data.cerceve_sayisi >= 0
+          && data.maks_cerceve is int
+          && data.maks_cerceve >= 1
+          && data.ana_ari_var_mi is bool
+          && data.hastalik_var_mi is bool;
+    }
+
+    function isValidBakim(data, userId, kovanId) {
+      return data.user_id == userId
+          && data.kovan_id == kovanId
+          && data.cerceve_sayisi is int
+          && data.cerceve_sayisi >= 0
+          && data.ana_ari_durumu is bool
+          && data.hastalik_durumu is bool
+          && data.ogul_durumu is bool
+          && data.bakim_tarihi is int;
+    }
+
+    // Kullanıcı profili: /users/{userId}
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Kullanıcının kovanları: /users/{userId}/kovanlar/{kovanId}
+      match /kovanlar/{kovanId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidKovan(request.resource.data, userId);
+
+        // Kovanın bakım kayıtları: /users/{userId}/kovanlar/{kovanId}/bakim_kayitlari/{kayitId}
+        match /bakim_kayitlari/{kayitId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId) && isValidBakim(request.resource.data, userId, kovanId);
+        }
+      }
+    }
+
+    // Tanımlı olmayan tüm koleksiyonlara erişimi varsayılan olarak kapat
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
