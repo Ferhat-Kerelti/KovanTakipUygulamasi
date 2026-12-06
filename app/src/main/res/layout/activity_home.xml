@@ -53,18 +53,49 @@
                     app:iconTint="@color/text_dark" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvSyncStatus"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_pill_offline"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
-                android:text="Offline • Yerel Veritabanı Aktif"
-                android:textColor="@color/amber_primary_dark"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvSyncStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_offline"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="7dp"
+                    android:text="Offline • Yerel Veritabanı Aktif"
+                    android:textColor="@color/amber_primary_dark"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSyncNow"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="Yedekle"
+                    android:textColor="@color/amber_primary_dark"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:backgroundTint="@color/amber_light"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_sync"
+                    app:iconPadding="4dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/amber_primary_dark" />
+            </LinearLayout>
 
             <!-- Özet Bilgi Şeridi -->
             <LinearLayout

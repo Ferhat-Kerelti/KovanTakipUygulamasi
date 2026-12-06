@@ -4,7 +4,7 @@ import android.app.Application
 import com.ferhat.kovantakip.data.KovanRepository
 import com.ferhat.kovantakip.data.local.KovanTakipDatabase
 import com.ferhat.kovantakip.data.local.SessionManager
-import com.ferhat.kovantakip.data.remote.OfflineOnlyCloudSyncService
+import com.ferhat.kovantakip.data.remote.FirebaseCloudService
 
 class KovanTakipApp : Application() {
 
@@ -22,7 +22,7 @@ class KovanTakipApp : Application() {
             kovanDao = database.kovanDao(),
             bakimKaydiDao = database.bakimKaydiDao(),
             sessionManager = sessionManager,
-            cloudSyncService = OfflineOnlyCloudSyncService()
+            cloudSyncService = FirebaseCloudService(this)
         )
     }
 }

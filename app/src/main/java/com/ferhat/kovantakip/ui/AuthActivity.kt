@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.databinding.ActivityAuthBinding
 import com.ferhat.kovantakip.viewmodel.AuthEvent
 import com.ferhat.kovantakip.viewmodel.AuthViewModel
@@ -20,8 +22,21 @@ class AuthActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.applySystemBarInsets()
 
+        renderCloudBadge()
         setupListeners()
         observeState()
+    }
+
+    private fun renderCloudBadge() {
+        if (viewModel.isFirebaseConfigured()) {
+            binding.tvCloudBadge.text = "Firebase Auth & Firestore Aktif"
+            binding.tvCloudBadge.setBackgroundResource(R.drawable.bg_badge_ok)
+            binding.tvCloudBadge.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+        } else {
+            binding.tvCloudBadge.text = "Çevrimdışı Yerel Mod • Firebase Yapılandırması Bekleniyor"
+            binding.tvCloudBadge.setBackgroundResource(R.drawable.bg_pill_offline)
+            binding.tvCloudBadge.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
+        }
     }
 
     private fun setupListeners() {

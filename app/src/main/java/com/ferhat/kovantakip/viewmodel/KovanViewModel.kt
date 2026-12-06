@@ -25,8 +25,15 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
     private val _seciliKovan = MutableLiveData<KovanEntity?>()
     val seciliKovan: LiveData<KovanEntity?> = _seciliKovan
 
+    private val _isSyncing = MutableLiveData(false)
+    val isSyncing: LiveData<Boolean> = _isSyncing
+
+    private val _syncMessage = MutableLiveData<String?>()
+    val syncMessage: LiveData<String?> = _syncMessage
+
     fun isGuest(): Boolean = repository.isGuest()
     fun currentEmail(): String? = repository.currentEmail()
+    fun isFirebaseConfigured(): Boolean = repository.isCloudConfigured()
 
     fun kovanIzle(kovanId: String): LiveData<KovanEntity?> = repository.kovanIzle(kovanId)
 
@@ -66,6 +73,20 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
             repository.kovanSil(kovan)
             onDone()
         }
+    }
+
+    fun bulutaYedekle() {
+        if (_isSyncing.value == true) return
+        _isSyncing.value = true
+        viewModelScope.launch {
+            val result = repository.bulutaYedekle()
+            _isSyncing.value = false
+            _syncMessage.value = result.message
+        }
+    }
+
+    fun clearSyncMessage() {
+        _syncMessage.value = null
     }
 
     fun cikisYap() {

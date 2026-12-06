@@ -3,9 +3,12 @@ package com.ferhat.kovantakip.ui
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.databinding.ActivityHomeBinding
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -47,6 +50,10 @@ class HomeActivity : AppCompatActivity() {
         binding.btnAccount.setOnClickListener {
             showAccountDialog()
         }
+
+        binding.btnSyncNow.setOnClickListener {
+            viewModel.bulutaYedekle()
+        }
     }
 
     private fun observeData() {
@@ -67,26 +74,69 @@ class HomeActivity : AppCompatActivity() {
             sonBekleyenSayi = pendingCount ?: 0
             updateSyncLabel()
         }
+
+        viewModel.isSyncing.observe(this) { syncing ->
+            binding.btnSyncNow.isEnabled = !syncing
+            binding.btnSyncNow.text = if (syncing) "Eşitleniyor..." else "Yedekle"
+        }
+
+        viewModel.syncMessage.observe(this) { msg ->
+            if (!msg.isNullOrBlank()) {
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                viewModel.clearSyncMessage()
+            }
+        }
     }
 
     private fun updateSyncLabel() {
-        binding.tvSyncStatus.text = when {
-            viewModel.isGuest() -> "Offline • Misafir Modu (Yalnızca Cihazda)"
-            sonBekleyenSayi > 0 -> "Offline • Yedek Bekliyor ($sonBekleyenSayi kayıt)"
-            else -> "Offline • Yerel Veritabanı Hazır"
+        val isGuest = viewModel.isGuest()
+        val firebaseReady = viewModel.isFirebaseConfigured()
+
+        binding.btnSyncNow.visibility = if (!isGuest) View.VISIBLE else View.GONE
+
+        when {
+            isGuest -> {
+                binding.tvSyncStatus.text = "Offline • Misafir Modu (Yalnızca Cihazda)"
+                binding.tvSyncStatus.setBackgroundResource(R.drawable.bg_pill_offline)
+                binding.tvSyncStatus.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
+            }
+
+            !firebaseReady -> {
+                binding.tvSyncStatus.text = "Offline • Yedek Bekliyor ($sonBekleyenSayi kayıt)"
+                binding.tvSyncStatus.setBackgroundResource(R.drawable.bg_pill_offline)
+                binding.tvSyncStatus.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
+            }
+
+            sonBekleyenSayi > 0 -> {
+                binding.tvSyncStatus.text = "Offline • Yedek Bekliyor ($sonBekleyenSayi kayıt)"
+                binding.tvSyncStatus.setBackgroundResource(R.drawable.bg_pill_offline)
+                binding.tvSyncStatus.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
+            }
+
+            else -> {
+                binding.tvSyncStatus.text = "Firebase • Bulutla Eşitlendi"
+                binding.tvSyncStatus.setBackgroundResource(R.drawable.bg_badge_ok)
+                binding.tvSyncStatus.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+            }
         }
     }
 
     private fun showAccountDialog() {
-        val mod = if (viewModel.isGuest()) {
-            "Misafir / Offline Modu\n(Veriler yalnızca bu cihazda tutulur)"
+        val firebaseDurum = if (viewModel.isFirebaseConfigured()) {
+            "Aktif (Firebase Auth + Cloud Firestore)"
         } else {
-            "Hesap: ${viewModel.currentEmail() ?: "Kayıtlı Arıcı"}\nYedek bekleyen kayıt: $sonBekleyenSayi\n(Supabase bulut yedeklemesi sonraki sürümde aktif edilecektir.)"
+            "Bekliyor (app/google-services.json eklenmedi)"
         }
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Oturum Bilgisi")
-            .setMessage(mod)
+        val mesaj = if (viewModel.isGuest()) {
+            "Mod: Misafir / Offline Modu\nVeriler yalnızca bu cihazdaki yerel Room veritabanında saklanır; buluta gönderilmez."
+        } else {
+            "Hesap: ${viewModel.currentEmail() ?: "Kayıtlı Arıcı"}\nBulut Durumu: $firebaseDurum\nYedek bekleyen kayıt: $sonBekleyenSayi"
+        }
+
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle("Oturum ve Yedekleme")
+            .setMessage(mesaj)
             .setPositiveButton("Kapat", null)
             .setNegativeButton("Çıkış Yap") { _, _ ->
                 viewModel.cikisYap()
@@ -96,6 +146,13 @@ class HomeActivity : AppCompatActivity() {
                 startActivity(intent)
                 finish()
             }
-            .show()
+
+        if (!viewModel.isGuest()) {
+            builder.setNeutralButton("Buluta Yedekle") { _, _ ->
+                viewModel.bulutaYedekle()
+            }
+        }
+
+        builder.show()
     }
 }

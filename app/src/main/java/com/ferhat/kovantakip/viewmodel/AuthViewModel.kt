@@ -24,6 +24,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     val isLoading: LiveData<Boolean> = _isLoading
 
     fun isLoggedIn(): Boolean = repository.isLoggedIn()
+    fun isFirebaseConfigured(): Boolean = repository.isCloudConfigured()
 
     fun girisYap(email: String, password: String) {
         _isLoading.value = true
