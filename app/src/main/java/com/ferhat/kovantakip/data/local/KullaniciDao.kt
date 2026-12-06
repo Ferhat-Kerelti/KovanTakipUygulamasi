@@ -17,4 +17,7 @@ interface KullaniciDao {
 
     @Query("SELECT * FROM kullanicilar WHERE email = :email LIMIT 1")
     suspend fun emailIleGetir(email: String): KullaniciEntity?
+
+    @Query("UPDATE kullanicilar SET son_senkronizasyon = :zaman WHERE user_id = :userId")
+    suspend fun sonSenkronizasyonGuncelle(userId: String, zaman: Long)
 }

@@ -20,8 +20,17 @@ interface BakimKaydiDao {
     @Query("SELECT COUNT(*) FROM bakim_kayitlari WHERE user_id = :userId AND senkronize_edildi_mi = 0")
     fun senkronizeEdilmemisBakimSayisi(userId: String): LiveData<Int>
 
+    @Query("SELECT * FROM bakim_kayitlari WHERE user_id = :userId AND senkronize_edildi_mi = 0")
+    suspend fun senkronizeEdilmemisBakimlariGetir(userId: String): List<BakimKaydiEntity>
+
+    @Query("UPDATE bakim_kayitlari SET senkronize_edildi_mi = 1 WHERE kayit_id IN (:kayitIds)")
+    suspend fun senkronizeIsaretle(kayitIds: List<String>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun ekle(kayit: BakimKaydiEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun topluEkle(kayitlar: List<BakimKaydiEntity>)
 
     @Delete
     suspend fun sil(kayit: BakimKaydiEntity)

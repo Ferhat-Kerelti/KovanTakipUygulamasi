@@ -27,8 +27,17 @@ interface KovanDao {
     @Query("SELECT COUNT(*) FROM kovanlar WHERE user_id = :userId AND senkronize_edildi_mi = 0")
     fun senkronizeEdilmemisKovanSayisi(userId: String): LiveData<Int>
 
+    @Query("SELECT * FROM kovanlar WHERE user_id = :userId AND senkronize_edildi_mi = 0")
+    suspend fun senkronizeEdilmemisKovanlariGetir(userId: String): List<KovanEntity>
+
+    @Query("UPDATE kovanlar SET senkronize_edildi_mi = 1 WHERE kovan_id IN (:kovanIds)")
+    suspend fun senkronizeIsaretle(kovanIds: List<String>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun ekle(kovan: KovanEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun topluEkle(kovanlar: List<KovanEntity>)
 
     @Update
     suspend fun guncelle(kovan: KovanEntity)
