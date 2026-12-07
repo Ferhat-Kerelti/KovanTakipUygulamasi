@@ -111,6 +111,9 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
         if (!isConfigured) {
             return Result.failure(IllegalStateException("Firebase bağlantısı için app/google-services.json dosyasını ekleyin."))
         }
+        if (auth().currentUser?.uid != userId) {
+            return Result.failure(IllegalStateException("Aktif Firebase oturumu bulunamadı. Lütfen çıkış yapıp Firebase hesabınızla tekrar giriş yapın."))
+        }
         if (!isNetworkAvailable) {
             return Result.failure(IllegalStateException("İnternet bağlantısı yok. Kayıtlar cihazda güvende."))
         }
@@ -151,6 +154,9 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
         if (kayitlar.isEmpty()) return Result.success(0)
         if (!isConfigured) {
             return Result.failure(IllegalStateException("Firebase bağlantısı için app/google-services.json dosyasını ekleyin."))
+        }
+        if (auth().currentUser?.uid != userId) {
+            return Result.failure(IllegalStateException("Aktif Firebase oturumu bulunamadı. Lütfen çıkış yapıp Firebase hesabınızla tekrar giriş yapın."))
         }
         if (!isNetworkAvailable) {
             return Result.failure(IllegalStateException("İnternet bağlantısı yok. Kayıtlar cihazda güvende."))

@@ -7,9 +7,12 @@ import com.ferhat.kovantakip.data.local.KovanDao
 import com.ferhat.kovantakip.data.local.KullaniciDao
 import com.ferhat.kovantakip.data.local.SessionManager
 import com.ferhat.kovantakip.data.remote.CloudSyncService
+import com.ferhat.kovantakip.data.sync.SyncScheduler
 import com.ferhat.kovantakip.model.BakimKaydiEntity
 import com.ferhat.kovantakip.model.KullaniciEntity
 import com.ferhat.kovantakip.model.KovanEntity
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.UUID
 
@@ -23,16 +26,20 @@ data class SyncResult(
 /**
  * Repository Katmanı (Karar Merkezi):
  * Offline-first yaklaşımla tüm okuma ve yazma işlemlerini milisaniyeler içinde yerel Room
- * veritabanına işler; internet bağlantısı ve Firebase Auth oturumu varsa verileri otomatik
- * veya isteğe bağlı olarak Cloud Firestore'a yedekler.
+ * veritabanına işler; internet geldiği anda (NetworkSyncMonitor + WorkManager) Mutex kilidi
+ * altında eşitlenmemiş kayıtları yalnızca 1 kez Cloud Firestore'a yedekler (çift kayıt yasak).
  */
 class KovanRepository(
     private val kullaniciDao: KullaniciDao,
     private val kovanDao: KovanDao,
     private val bakimKaydiDao: BakimKaydiDao,
     private val sessionManager: SessionManager,
-    private val cloudSyncService: CloudSyncService
+    private val cloudSyncService: CloudSyncService,
+    private val syncScheduler: SyncScheduler
 ) {
+
+    // Eşzamanlı birden fazla senkronizasyonun aynı kaydı iki kez göndermesini kesin olarak engeller
+    private val syncMutex = Mutex()
 
     fun isLoggedIn(): Boolean = sessionManager.isLoggedIn
     fun isGuest(): Boolean = sessionManager.isGuest
@@ -66,7 +73,6 @@ class KovanRepository(
             return Result.failure(IllegalArgumentException("Şifre en az 6 karakter olmalıdır."))
         }
 
-        // Firebase yapılandırılmışsa gerçek Firebase Auth üzerinden kayıt ol
         if (cloudSyncService.isConfigured) {
             val cloudResult = cloudSyncService.signUp(cleanEmail, password)
             return cloudResult.fold(
@@ -86,7 +92,6 @@ class KovanRepository(
             )
         }
 
-        // google-services.json henüz eklenmediyse çevrimdışı yerel hesap oluştur
         if (sessionManager.hasLocalAccount(cleanEmail)) {
             return Result.failure(IllegalArgumentException("Bu e-posta ile kayıtlı bir hesap zaten var."))
         }
@@ -112,7 +117,6 @@ class KovanRepository(
             return Result.failure(IllegalArgumentException("Şifrenizi girin."))
         }
 
-        // Firebase yapılandırılmış ve internet varsa Firebase Auth ile giriş yap + bulut verilerini çek
         if (cloudSyncService.isConfigured && cloudSyncService.isNetworkAvailable) {
             val cloudResult = cloudSyncService.signIn(cleanEmail, password)
             return cloudResult.fold(
@@ -126,7 +130,6 @@ class KovanRepository(
                     sessionManager.saveLocalCredentials(authUser.email, password, authUser.uid)
                     sessionManager.saveUserSession(authUser.uid, authUser.email)
 
-                    // Buluttaki mevcut kovan ve bakım kayıtlarını yerel veritabanına indir
                     pullFromCloudSilently(authUser.uid)
                     Result.success(kullanici)
                 },
@@ -134,7 +137,6 @@ class KovanRepository(
             )
         }
 
-        // Çevrimdışı ortamda veya google-services.json yokken cihazdaki önbellek kimliğiyle doğrula
         val verifiedUserId = sessionManager.verifyLocalCredentials(cleanEmail, password)
             ?: return Result.failure(
                 IllegalArgumentException(
@@ -235,13 +237,13 @@ class KovanRepository(
             senkronizeEdildiMi = false
         )
         kovanDao.ekle(kovan)
-        trySilentSyncIfPossible()
+        triggerAutoSyncOrSchedule()
         return kovan
     }
 
     suspend fun kovanGuncelle(kovan: KovanEntity) {
         kovanDao.guncelle(kovan.copy(senkronizeEdildiMi = false))
-        trySilentSyncIfPossible()
+        triggerAutoSyncOrSchedule()
     }
 
     suspend fun kovanSil(kovan: KovanEntity) {
@@ -301,31 +303,33 @@ class KovanRepository(
             kovanDao.guncelle(guncelKovan)
         }
 
-        trySilentSyncIfPossible()
+        triggerAutoSyncOrSchedule()
         return kayit
     }
 
     /**
-     * Yerel Room veritabanındaki eşitlenmemiş (senkronize_edildi_mi = false) tüm kovan
-     * ve bakım kayıtlarını Cloud Firestore'a yedekler ve buluttaki güncel verileri indirir.
+     * Mutex kilidi altında yalnızca senkronize_edildi_mi = false olan kayıtları okur,
+     * UUID kimlikleriyle (idempotent) Cloud Firestore'a yazar ve hemen senkronize_edildi_mi = true
+     * olarak işaretler. Aynı kayıt kesinlikle iki kez senkronlanmaz.
      */
-    suspend fun bulutaYedekle(): SyncResult {
-        if (isGuest()) {
-            return SyncResult(
+    suspend fun bulutaYedekle(): SyncResult = syncMutex.withLock {
+        if (!isLoggedIn() || isGuest()) {
+            return@withLock SyncResult(
                 success = false,
                 message = "Misafir modunda veriler buluta gönderilmez. Yedekleme için e-posta ile giriş yapın."
             )
         }
         if (!cloudSyncService.isConfigured) {
-            return SyncResult(
+            return@withLock SyncResult(
                 success = false,
                 message = "Firebase bağlantısı için app/google-services.json dosyasını ekleyin."
             )
         }
         if (!cloudSyncService.isNetworkAvailable) {
-            return SyncResult(
+            syncScheduler.scheduleWhenOnline()
+            return@withLock SyncResult(
                 success = false,
-                message = "İnternet bağlantısı yok. Tüm kayıtlarınız cihazda güvende."
+                message = "İnternet bağlantısı yok. Kayıtlar cihazda güvende, internet gelince otomatik yedeklenecek."
             )
         }
 
@@ -338,7 +342,7 @@ class KovanRepository(
         if (bekleyenKovanlar.isNotEmpty()) {
             val kovanPush = cloudSyncService.pushKovanlar(uid, bekleyenKovanlar)
             if (kovanPush.isFailure) {
-                return SyncResult(
+                return@withLock SyncResult(
                     success = false,
                     message = "Kovan yedekleme hatası: ${kovanPush.exceptionOrNull()?.localizedMessage ?: "Bilinmeyen hata"}"
                 )
@@ -350,7 +354,7 @@ class KovanRepository(
         if (bekleyenBakimlar.isNotEmpty()) {
             val bakimPush = cloudSyncService.pushBakimKayitlari(uid, bekleyenBakimlar)
             if (bakimPush.isFailure) {
-                return SyncResult(
+                return@withLock SyncResult(
                     success = false,
                     message = "Bakım yedekleme hatası: ${bakimPush.exceptionOrNull()?.localizedMessage ?: "Bilinmeyen hata"}"
                 )
@@ -370,28 +374,49 @@ class KovanRepository(
             pulled > 0 -> "Buluttan $pulled kayıt cihazla eşitlendi."
             else -> "Tüm veriler Firebase ile güncel."
         }
-        return SyncResult(success = true, pushedCount = pushedTotal, pulledCount = pulled, message = msg)
+        SyncResult(success = true, pushedCount = pushedTotal, pulledCount = pulled, message = msg)
     }
 
-    private suspend fun trySilentSyncIfPossible() {
-        if (!isGuest() && cloudSyncService.isConfigured && cloudSyncService.isNetworkAvailable) {
-            try {
+    /**
+     * İnternet varsa anında senkronizasyon dener; internet yoksa veya gönderim başarısızsa
+     * WorkManager tekil işini kuyruğa alır (internet geldiği anda otomatik senkronize olur).
+     */
+    private suspend fun triggerAutoSyncOrSchedule() {
+        if (isGuest() || !isLoggedIn() || !cloudSyncService.isConfigured) return
+
+        if (cloudSyncService.isNetworkAvailable) {
+            val result = try {
                 bulutaYedekle()
             } catch (_: Exception) {
-                // Offline-first: bulut hatası yerel kaydı asla etkilemez
+                SyncResult(false, message = "Ağ hatası")
             }
+            if (!result.success) {
+                syncScheduler.scheduleWhenOnline()
+            }
+        } else {
+            syncScheduler.scheduleWhenOnline()
         }
     }
 
     private suspend fun pullFromCloudSilently(userId: String): Int {
         val pull = cloudSyncService.pullAllUserData(userId)
         val data = pull.getOrNull() ?: return 0
-        if (data.kovanlar.isNotEmpty()) {
-            kovanDao.topluEkle(data.kovanlar)
+
+        // Yerelde henüz buluta gönderilmemiş (senkronize_edildi_mi = 0) kayıtları asla ezme
+        val localUnsyncedKovanIds = kovanDao.senkronizeEdilmemisKovanlariGetir(userId)
+            .map { it.kovanId }.toSet()
+        val localUnsyncedBakimIds = bakimKaydiDao.senkronizeEdilmemisBakimlariGetir(userId)
+            .map { it.kayitId }.toSet()
+
+        val safeKovanlar = data.kovanlar.filterNot { it.kovanId in localUnsyncedKovanIds }
+        val safeBakimlar = data.bakimKayitlari.filterNot { it.kayitId in localUnsyncedBakimIds }
+
+        if (safeKovanlar.isNotEmpty()) {
+            kovanDao.topluEkle(safeKovanlar)
         }
-        if (data.bakimKayitlari.isNotEmpty()) {
-            bakimKaydiDao.topluEkle(data.bakimKayitlari)
+        if (safeBakimlar.isNotEmpty()) {
+            bakimKaydiDao.topluEkle(safeBakimlar)
         }
-        return data.kovanlar.size + data.bakimKayitlari.size
+        return safeKovanlar.size + safeBakimlar.size
     }
 }
