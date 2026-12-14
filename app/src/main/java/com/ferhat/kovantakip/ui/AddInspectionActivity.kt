@@ -1,22 +1,27 @@
 package com.ferhat.kovantakip.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.data.local.SesliNotManager
 import com.ferhat.kovantakip.databinding.ActivityAddInspectionBinding
 import com.ferhat.kovantakip.viewmodel.BakimViewModel
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import java.util.Locale
 
@@ -54,7 +59,15 @@ class AddInspectionActivity : AppCompatActivity() {
         if (granted) {
             startVoiceRecording()
         } else {
-            Toast.makeText(this, "Sesli not için mikrofon izni gereklidir.", Toast.LENGTH_SHORT).show()
+            val canAskAgain = ActivityCompat.shouldShowRequestPermissionRationale(
+                this,
+                Manifest.permission.RECORD_AUDIO
+            )
+            if (canAskAgain) {
+                showPermissionRationaleDialog()
+            } else {
+                showPermissionSettingsDialog()
+            }
         }
     }
 
@@ -242,6 +255,32 @@ class AddInspectionActivity : AppCompatActivity() {
         }
     }
 
+    private fun showPermissionRationaleDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Mikrofon İzni Gerekli")
+            .setMessage("Arazide eldivenle yazı yazmadan sesli bakım notu kaydedebilmek için mikrofon izni vermeniz gerekir. Ses kayıtları yalnızca cihazınızda saklanır.")
+            .setNegativeButton("Vazgeç", null)
+            .setPositiveButton("İzin Ver") { _, _ ->
+                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            .show()
+    }
+
+    private fun showPermissionSettingsDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Mikrofon İzni Kalıcı Olarak Kapalı")
+            .setMessage("Sesli not kaydedebilmek için uygulama ayarlarından Mikrofon iznini açmanız gerekiyor. Mikrofon izni olmadan da bakım kaydınızı normal şekilde kaydedebilirsiniz.")
+            .setNegativeButton("Kapat", null)
+            .setPositiveButton("Ayarları Aç") { _, _ ->
+                val settingsIntent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null)
+                )
+                startActivity(settingsIntent)
+            }
+            .show()
+    }
+
     private fun startVoiceRecording() {
         // Önceki kaydedilmiş ama saklanmamış dosyayı temizle
         if (kaydedilenSesYolu != null) {
@@ -280,6 +319,7 @@ class AddInspectionActivity : AppCompatActivity() {
         } else {
             binding.btnSesliNot.text = "SESLİ NOT KAYDET"
             binding.layoutRecordedAudio.visibility = View.GONE
+            Toast.makeText(this, "Kayıt çok kısa oldu; sesli not için en az 1 saniye konuşun.", Toast.LENGTH_SHORT).show()
         }
     }
 
