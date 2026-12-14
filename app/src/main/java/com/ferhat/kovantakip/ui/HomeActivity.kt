@@ -27,6 +27,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private val viewModel: KovanViewModel by viewModels()
     private lateinit var adapter: KovanAdapter
+    private lateinit var playUpdateHelper: PlayUpdateHelper
 
     private var tumKovanlar: List<KovanEntity> = emptyList()
     private var aramaMetni: String = ""
@@ -45,6 +46,9 @@ class HomeActivity : AppCompatActivity() {
         setupListeners()
         observeData()
         renderFilterCards()
+
+        playUpdateHelper = PlayUpdateHelper(this, binding.root)
+        playUpdateHelper.checkForFlexibleUpdate()
     }
 
     override fun onResume() {
@@ -52,6 +56,14 @@ class HomeActivity : AppCompatActivity() {
         adapter.bakimAraligiGun = viewModel.bakimAraligiGun
         renderAccountAvatar()
         applyFilterAndRender()
+        playUpdateHelper.onResume()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::playUpdateHelper.isInitialized) {
+            playUpdateHelper.onDestroy()
+        }
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
