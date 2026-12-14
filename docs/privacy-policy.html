@@ -59,7 +59,7 @@
     <div class="container">
         <span class="badge">Kovan Takip (com.ferhat.kovantakip)</span>
         <h1>Gizlilik Politikası</h1>
-        <p class="meta">Son Güncelleme: 9 Aralık 2026 • Geliştirici: Ferhat Kerelti</p>
+        <p class="meta">Son Güncelleme: 14 Aralık 2026 • Geliştirici: Ferhat Kerelti</p>
 
         <p>
             <strong>Kovan Takip</strong> mobil uygulaması, arıcıların internet erişimi olmayan arazilerde
@@ -71,12 +71,18 @@
         <ul>
             <li>
                 <strong>Hesap Bilgileri (İsteğe Bağlı):</strong> Kullanıcı e-posta ve şifre ile kayıt olmayı seçerse,
-                kimlik doğrulama amacıyla e-posta adresi ve benzersiz kullanıcı kimliği (UID) <strong>Firebase Authentication</strong>
-                üzerinden işlenir. <em>Misafir / Offline Modu</em> seçildiğinde hiçbir kişisel hesap bilgisi toplanmaz.
+                kimlik doğrulama ve profil gösterimi amacıyla <strong>Ad Soyad</strong>, <strong>e-posta adresi</strong>
+                ve benzersiz kullanıcı kimliği (UID) <strong>Firebase Authentication</strong> üzerinden işlenir.
+                <em>Misafir / Offline Modu</em> seçildiğinde hiçbir kişisel hesap bilgisi toplanmaz.
+            </li>
+            <li>
+                <strong>Profil Fotoğrafı ve Uygulama Tercihleri (Yalnızca Cihazda):</strong> Kullanıcının isteğe bağlı olarak
+                eklediği profil fotoğrafı, açık/koyu tema tercihi ve arılık ayarları yalnızca cihazın uygulamaya özel korumalı
+                dahili alanında saklanır; buluta yüklenmez ve üçüncü taraflarla paylaşılmaz.
             </li>
             <li>
                 <strong>Kovan ve Bakım Kayıtları:</strong> Kullanıcının girdiği kovan adı/numarası, çerçeve sayısı,
-                ana arı, hastalık ve oğul kayıtları öncelikle cihazın kendi korumalı yerel veritabanında (SQLite / Room) saklanır.
+                kraliçe arı, hastalık ve oğul kayıtları öncelikle cihazın kendi korumalı yerel veritabanında (SQLite / Room) saklanır.
                 Kullanıcı hesapla giriş yaptığında bu kayıtlar yedekleme amacıyla <strong>Google Cloud Firestore</strong> üzerinde
                 yalnızca ilgili kullanıcıya özel alanda tutulur.
             </li>
@@ -92,7 +98,7 @@
         <ul>
             <li>Kovan ve bakım kayıtlarının çevrimdışı (offline) olarak cihazda saklanması ve görüntülenmesi,</li>
             <li>Kullanıcının isteğiyle hesap bazlı bulut yedekleme ve cihazlar arası veri eşitleme (Firebase),</li>
-            <li>Bakım gecikmesi, ana arı ve hastalık uyarılarının kullanıcıya gösterilmesi.</li>
+            <li>Bakım gecikmesi, kraliçe arı ve hastalık uyarılarının kullanıcıya gösterilmesi.</li>
         </ul>
 
         <h2>3. Veri Paylaşımı ve Güvenlik</h2>
