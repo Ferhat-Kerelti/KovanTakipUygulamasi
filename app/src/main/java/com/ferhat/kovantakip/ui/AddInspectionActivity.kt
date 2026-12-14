@@ -17,6 +17,8 @@ import com.ferhat.kovantakip.data.local.SesliNotManager
 import com.ferhat.kovantakip.databinding.ActivityAddInspectionBinding
 import com.ferhat.kovantakip.viewmodel.BakimViewModel
 import com.google.android.material.button.MaterialButton
+import java.io.File
+import java.util.Locale
 
 class AddInspectionActivity : AppCompatActivity() {
 
@@ -40,7 +42,7 @@ class AddInspectionActivity : AppCompatActivity() {
                 val elapsedSec = ((System.currentTimeMillis() - recordingStartTime) / 1000L).toInt()
                 val min = elapsedSec / 60
                 val sec = elapsedSec % 60
-                binding.btnSesliNot.text = String.format("KAYIT %02d:%02d • DURDUR", min, sec)
+                binding.btnSesliNot.text = String.format(Locale.getDefault(), "KAYIT %02d:%02d • DURDUR", min, sec)
                 timerHandler.postDelayed(this, 500L)
             }
         }
@@ -72,10 +74,38 @@ class AddInspectionActivity : AppCompatActivity() {
         sesliNotManager = SesliNotManager(this)
         binding.tvKovanSubtitle.text = kovanAdi.ifBlank { "Kovan Bakımı" }
 
+        if (savedInstanceState != null) {
+            cerceveSayisi = savedInstanceState.getInt(STATE_CERCEVE, 8)
+            anaAriDurumu = savedInstanceState.getBoolean(STATE_ANA_ARI, true)
+            hastalikDurumu = savedInstanceState.getBoolean(STATE_HASTALIK, false)
+            ogulDurumu = savedInstanceState.getBoolean(STATE_OGUL, false)
+            varsayilanYuklendi = savedInstanceState.getBoolean(STATE_VARSAYILAN_YUKLENDI, true)
+            val savedAudio = savedInstanceState.getString(STATE_SES_YOLU)
+            if (!savedAudio.isNullOrBlank() && File(savedAudio).exists()) {
+                kaydedilenSesYolu = savedAudio
+                binding.btnSesliNot.text = "YENİDEN KAYDET"
+                binding.layoutRecordedAudio.visibility = View.VISIBLE
+            }
+        }
+
         setupListeners()
         observeData()
         viewModel.kovanBilgisiniYukle(kovanId)
         renderAllStates()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        // Ekran döndürülürken aktif ses kaydı varsa kaybolmadan sonlandırıp kaydet
+        if (sesliNotManager.isRecording) {
+            stopVoiceRecording()
+        }
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_CERCEVE, cerceveSayisi)
+        outState.putBoolean(STATE_ANA_ARI, anaAriDurumu)
+        outState.putBoolean(STATE_HASTALIK, hastalikDurumu)
+        outState.putBoolean(STATE_OGUL, ogulDurumu)
+        outState.putBoolean(STATE_VARSAYILAN_YUKLENDI, varsayilanYuklendi)
+        outState.putString(STATE_SES_YOLU, kaydedilenSesYolu)
     }
 
     private fun setupListeners() {
@@ -316,5 +346,11 @@ class AddInspectionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_KOVAN_ID = "extra_kovan_id"
         const val EXTRA_KOVAN_ADI = "extra_kovan_adi"
+        private const val STATE_CERCEVE = "state_cerceve"
+        private const val STATE_ANA_ARI = "state_ana_ari"
+        private const val STATE_HASTALIK = "state_hastalik"
+        private const val STATE_OGUL = "state_ogul"
+        private const val STATE_VARSAYILAN_YUKLENDI = "state_varsayilan_yuklendi"
+        private const val STATE_SES_YOLU = "state_ses_yolu"
     }
 }

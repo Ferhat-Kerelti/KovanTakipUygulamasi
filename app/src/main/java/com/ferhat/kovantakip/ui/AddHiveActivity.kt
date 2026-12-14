@@ -22,6 +22,7 @@ class AddHiveActivity : AppCompatActivity() {
     private var cerceveSayisi = 8
     private var maksCerceve = 10
     private var anaAriVarMi = true
+    private var formDurumuYuklendi = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,11 +32,18 @@ class AddHiveActivity : AppCompatActivity() {
 
         editKovanId = intent.getStringExtra(EXTRA_EDIT_KOVAN_ID)
 
+        if (savedInstanceState != null) {
+            cerceveSayisi = savedInstanceState.getInt(STATE_CERCEVE, 8)
+            maksCerceve = savedInstanceState.getInt(STATE_MAKS_CERCEVE, 10)
+            anaAriVarMi = savedInstanceState.getBoolean(STATE_ANA_ARI, true)
+            formDurumuYuklendi = savedInstanceState.getBoolean(STATE_FORM_YUKLENDI, true)
+        }
+
         if (editKovanId != null) {
             binding.tvHeaderTitle.text = "KOVANI DÜZENLE"
             binding.btnOlustur.text = "DEĞİŞİKLİKLERİ KAYDET"
             viewModel.kovanYukle(editKovanId!!)
-        } else {
+        } else if (savedInstanceState == null) {
             viewModel.yeniKovanAdiOner()
         }
 
@@ -43,6 +51,14 @@ class AddHiveActivity : AppCompatActivity() {
         observeData()
         renderCounters()
         renderAnaAriButtons()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_CERCEVE, cerceveSayisi)
+        outState.putInt(STATE_MAKS_CERCEVE, maksCerceve)
+        outState.putBoolean(STATE_ANA_ARI, anaAriVarMi)
+        outState.putBoolean(STATE_FORM_YUKLENDI, true)
     }
 
     private fun setupListeners() {
@@ -126,12 +142,15 @@ class AddHiveActivity : AppCompatActivity() {
         viewModel.seciliKovan.observe(this) { kovan ->
             if (kovan != null && duzenlenenKovan == null) {
                 duzenlenenKovan = kovan
-                binding.etKovanAdi.setText(kovan.kovanNoAdi)
-                cerceveSayisi = kovan.cerceveSayisi
-                maksCerceve = kovan.maksCerceve
-                anaAriVarMi = kovan.anaAriVarMi
-                renderCounters()
-                renderAnaAriButtons()
+                if (!formDurumuYuklendi) {
+                    formDurumuYuklendi = true
+                    binding.etKovanAdi.setText(kovan.kovanNoAdi)
+                    cerceveSayisi = kovan.cerceveSayisi
+                    maksCerceve = kovan.maksCerceve
+                    anaAriVarMi = kovan.anaAriVarMi
+                    renderCounters()
+                    renderAnaAriButtons()
+                }
             }
         }
 
@@ -178,5 +197,9 @@ class AddHiveActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_EDIT_KOVAN_ID = "extra_edit_kovan_id"
+        private const val STATE_CERCEVE = "state_cerceve"
+        private const val STATE_MAKS_CERCEVE = "state_maks_cerceve"
+        private const val STATE_ANA_ARI = "state_ana_ari"
+        private const val STATE_FORM_YUKLENDI = "state_form_yuklendi"
     }
 }
