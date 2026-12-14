@@ -58,6 +58,20 @@ class KovanRepository(
         get() = sessionManager.otomatikYedeklemeAcik
         set(value) { sessionManager.otomatikYedeklemeAcik = value }
 
+    var koyuTemaAcik: Boolean
+        get() = sessionManager.koyuTemaAcik
+        set(value) {
+            sessionManager.koyuTemaAcik = value
+            sessionManager.applySavedTheme()
+        }
+
+    fun getProfilePhotoPath(): String? =
+        sessionManager.getProfilePhotoPath(activeUserId())
+
+    fun setProfilePhotoPath(path: String?) {
+        sessionManager.setProfilePhotoPath(activeUserId(), path)
+    }
+
     fun activeUserId(): String =
         sessionManager.currentUserId ?: SessionManager.LOCAL_GUEST_ID
 

@@ -122,7 +122,7 @@
                             android:layout_height="72dp"
                             android:backgroundTint="@color/amber_primary"
                             android:text="+"
-                            android:textColor="@color/surface_white"
+                            android:textColor="@color/on_accent"
                             android:textSize="32sp"
                             android:textStyle="bold"
                             app:cornerRadius="16dp" />
@@ -334,15 +334,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="62dp"
                         android:layout_marginTop="10dp"
-                        android:backgroundTint="@color/text_dark"
+                        android:backgroundTint="@color/voice_btn_bg"
                         android:text="SESLİ NOT KAYDET"
-                        android:textColor="@color/surface_white"
+                        android:textColor="@color/on_accent"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         app:cornerRadius="14dp"
                         app:icon="@drawable/ic_mic"
                         app:iconGravity="textStart"
-                        app:iconTint="@color/surface_white" />
+                        app:iconTint="@color/on_accent" />
 
                     <!-- Kaydedilmiş Ses Önizleme Satırı -->
                     <LinearLayout
@@ -402,7 +402,7 @@
             android:layout_height="66dp"
             android:backgroundTint="@color/amber_primary"
             android:text="KAYDET"
-            android:textColor="@color/surface_white"
+            android:textColor="@color/on_accent"
             android:textSize="20sp"
             android:textStyle="bold"
             app:cornerRadius="16dp" />

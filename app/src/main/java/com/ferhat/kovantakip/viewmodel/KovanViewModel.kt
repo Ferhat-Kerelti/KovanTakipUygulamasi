@@ -53,6 +53,14 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         get() = repository.otomatikYedeklemeAcik
         set(value) { repository.otomatikYedeklemeAcik = value }
 
+    var koyuTemaAcik: Boolean
+        get() = repository.koyuTemaAcik
+        set(value) { repository.koyuTemaAcik = value }
+
+    fun activeUserId(): String = repository.activeUserId()
+    fun getProfilePhotoPath(): String? = repository.getProfilePhotoPath()
+    fun setProfilePhotoPath(path: String?) = repository.setProfilePhotoPath(path)
+
     fun kovanIzle(kovanId: String): LiveData<KovanEntity?> = repository.kovanIzle(kovanId)
 
     fun kovanYukle(kovanId: String) {

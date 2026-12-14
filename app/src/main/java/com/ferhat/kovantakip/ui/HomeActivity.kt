@@ -1,9 +1,15 @@
 package com.ferhat.kovantakip.ui
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import java.io.File
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -44,7 +50,30 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         adapter.bakimAraligiGun = viewModel.bakimAraligiGun
+        renderAccountAvatar()
         applyFilterAndRender()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        clearFocusOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun renderAccountAvatar() {
+        val path = viewModel.getProfilePhotoPath()
+        val file = path?.let { File(it) }
+        if (file != null && file.exists()) {
+            val bmp = BitmapFactory.decodeFile(file.absolutePath)
+            if (bmp != null) {
+                binding.imgAccountPhoto.setImageBitmap(bmp)
+                binding.imgAccountPhoto.visibility = View.VISIBLE
+                binding.imgAccountPlaceholder.visibility = View.GONE
+                return
+            }
+        }
+        binding.imgAccountPhoto.setImageDrawable(null)
+        binding.imgAccountPhoto.visibility = View.GONE
+        binding.imgAccountPlaceholder.visibility = View.VISIBLE
     }
 
     private fun setupRecyclerView() {
@@ -143,6 +172,17 @@ class HomeActivity : AppCompatActivity() {
         binding.etSearch.doAfterTextChanged { text ->
             aramaMetni = text?.toString()?.trim().orEmpty()
             applyFilterAndRender()
+        }
+
+        binding.etSearch.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                v.clearFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.hideSoftInputFromWindow(v.windowToken, 0)
+                true
+            } else {
+                false
+            }
         }
     }
 

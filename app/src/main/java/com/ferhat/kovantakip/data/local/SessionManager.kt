@@ -2,6 +2,7 @@ package com.ferhat.kovantakip.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.appcompat.app.AppCompatDelegate
 import java.security.MessageDigest
 
 /**
@@ -31,11 +32,39 @@ class SessionManager(context: Context) {
 
     var varsayilanMaksCerceve: Int
         get() = prefs.getInt(KEY_VARSAYILAN_MAKS_CERCEVE, 10)
-        set(value) = prefs.edit().putInt(KEY_VARSAYILAN_MAKS_CERCEVE, value.coerceIn(4, 20)).apply()
+        set(value) = prefs.edit().putInt(KEY_VARSAYILAN_MAKS_CERCEVE, value.coerceIn(4, 30)).apply()
 
     var otomatikYedeklemeAcik: Boolean
         get() = prefs.getBoolean(KEY_OTOMATIK_YEDEKLEME, true)
         set(value) = prefs.edit().putBoolean(KEY_OTOMATIK_YEDEKLEME, value).apply()
+
+    var koyuTemaAcik: Boolean
+        get() = prefs.getBoolean(KEY_KOYU_TEMA, false)
+        set(value) = prefs.edit().putBoolean(KEY_KOYU_TEMA, value).apply()
+
+    fun applySavedTheme() {
+        val mode = if (koyuTemaAcik) {
+            AppCompatDelegate.MODE_NIGHT_YES
+        } else {
+            AppCompatDelegate.MODE_NIGHT_NO
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != mode) {
+            AppCompatDelegate.setDefaultNightMode(mode)
+        }
+    }
+
+    fun getProfilePhotoPath(userId: String): String? =
+        prefs.getString(PROFILE_PHOTO_PREFIX + userId, null)
+
+    fun setProfilePhotoPath(userId: String, path: String?) {
+        val editor = prefs.edit()
+        if (path.isNullOrBlank()) {
+            editor.remove(PROFILE_PHOTO_PREFIX + userId)
+        } else {
+            editor.putString(PROFILE_PHOTO_PREFIX + userId, path)
+        }
+        editor.apply()
+    }
 
     fun saveGuestSession() {
         prefs.edit()
@@ -99,6 +128,8 @@ class SessionManager(context: Context) {
         private const val KEY_BAKIM_ARALIGI_GUN = "pref_bakim_araligi_gun"
         private const val KEY_VARSAYILAN_MAKS_CERCEVE = "pref_varsayilan_maks_cerceve"
         private const val KEY_OTOMATIK_YEDEKLEME = "pref_otomatik_yedekleme"
+        private const val KEY_KOYU_TEMA = "pref_koyu_tema"
+        private const val PROFILE_PHOTO_PREFIX = "profile_photo_"
         private const val CRED_PASS_PREFIX = "local_pass_"
         private const val CRED_UID_PREFIX = "local_uid_"
     }

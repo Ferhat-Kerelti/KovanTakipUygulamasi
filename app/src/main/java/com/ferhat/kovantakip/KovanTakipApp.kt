@@ -42,6 +42,7 @@ class KovanTakipApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        sessionManager.applySavedTheme()
         networkSyncMonitor = NetworkSyncMonitor(
             context = this,
             scope = appScope,

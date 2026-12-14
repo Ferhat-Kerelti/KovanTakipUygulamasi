@@ -86,7 +86,7 @@
             android:backgroundTint="@color/amber_primary"
             android:paddingHorizontal="28dp"
             android:text="İLK BAKIMI EKLE"
-            android:textColor="@color/surface_white"
+            android:textColor="@color/on_accent"
             android:textSize="15sp"
             android:textStyle="bold"
             app:cornerRadius="14dp" />

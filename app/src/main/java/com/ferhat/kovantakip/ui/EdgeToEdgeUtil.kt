@@ -1,9 +1,16 @@
 package com.ferhat.kovantakip.ui
 
+import android.app.Activity
+import android.content.Context
+import android.graphics.Rect
+import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import com.google.android.material.textfield.TextInputLayout
 
 /**
  * Android 15+ (SDK 35/36) zorunlu edge-to-edge düzeninde üst durum çubuğu
@@ -26,4 +33,32 @@ fun View.applySystemBarInsets() {
         insets
     }
     ViewCompat.requestApplyInsets(this)
+}
+
+/**
+ * Bir metin alanı (arama çubuğu, giriş formu vb.) odaktayken ekranın boş bir yerine
+ * dokunulduğunda imleci temizler ve klavyeyi kapatır.
+ */
+fun Activity.clearFocusOnOutsideTouch(ev: MotionEvent) {
+    if (ev.action != MotionEvent.ACTION_DOWN) return
+    val focused = currentFocus as? EditText ?: return
+
+    // TextInputLayout içindeyse (temizle/şifre gözü ikonları dahil) kapsayıcı sınırını baz al
+    var container: View = focused
+    var p = focused.parent
+    while (p is View) {
+        if (p is TextInputLayout) {
+            container = p
+            break
+        }
+        p = p.parent
+    }
+
+    val rect = Rect()
+    container.getGlobalVisibleRect(rect)
+    if (!rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
+        focused.clearFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(focused.windowToken, 0)
+    }
 }

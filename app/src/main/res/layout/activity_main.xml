@@ -47,7 +47,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Yerel Veritabanı Hazır • v1.0"
+        android:text="Yerel Veritabanı Hazır • v1.2"
         android:textColor="@color/text_muted"
         android:textSize="12sp" />
 

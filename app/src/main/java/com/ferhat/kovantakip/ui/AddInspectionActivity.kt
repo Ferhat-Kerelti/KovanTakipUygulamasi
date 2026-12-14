@@ -135,7 +135,7 @@ class AddInspectionActivity : AppCompatActivity() {
         }
 
         binding.btnCerceveArtir.setOnClickListener {
-            if (cerceveSayisi < 20) {
+            if (cerceveSayisi < 30) {
                 cerceveSayisi++
                 binding.tvCerceveSayisi.text = cerceveSayisi.toString()
             }
@@ -143,29 +143,29 @@ class AddInspectionActivity : AppCompatActivity() {
 
         binding.btnAnaAriVar.setOnClickListener {
             anaAriDurumu = true
-            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, true, R.color.status_ok, R.color.status_danger)
+            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, true, R.color.toggle_ok, R.color.toggle_danger)
         }
         binding.btnAnaAriYok.setOnClickListener {
             anaAriDurumu = false
-            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, false, R.color.status_ok, R.color.status_danger)
+            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, false, R.color.toggle_ok, R.color.toggle_danger)
         }
 
         binding.btnHastalikVar.setOnClickListener {
             hastalikDurumu = true
-            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, true, R.color.status_danger, R.color.status_ok)
+            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, true, R.color.toggle_danger, R.color.toggle_ok)
         }
         binding.btnHastalikYok.setOnClickListener {
             hastalikDurumu = false
-            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, false, R.color.status_danger, R.color.status_ok)
+            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, false, R.color.toggle_danger, R.color.toggle_ok)
         }
 
         binding.btnOgulVar.setOnClickListener {
             ogulDurumu = true
-            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, true, R.color.status_warn, R.color.status_ok)
+            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, true, R.color.toggle_warn, R.color.toggle_ok)
         }
         binding.btnOgulYok.setOnClickListener {
             ogulDurumu = false
-            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, false, R.color.status_warn, R.color.status_ok)
+            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, false, R.color.toggle_warn, R.color.toggle_ok)
         }
 
         binding.btnSesliNot.setOnClickListener {
@@ -293,7 +293,7 @@ class AddInspectionActivity : AppCompatActivity() {
         if (path != null) {
             recordingStartTime = System.currentTimeMillis()
             binding.btnSesliNot.backgroundTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.status_danger))
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.toggle_danger))
             binding.btnSesliNot.setIconResource(R.drawable.ic_stop)
             binding.btnSesliNot.text = "KAYIT 00:00 • DURDUR"
             timerHandler.post(timerRunnable)
@@ -306,7 +306,7 @@ class AddInspectionActivity : AppCompatActivity() {
         timerHandler.removeCallbacks(timerRunnable)
         val savedPath = sesliNotManager.stopRecording()
         binding.btnSesliNot.backgroundTintList =
-            ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_dark))
+            ColorStateList.valueOf(ContextCompat.getColor(this, R.color.voice_btn_bg))
         binding.btnSesliNot.setIconResource(R.drawable.ic_mic)
 
         if (savedPath != null) {
@@ -325,9 +325,9 @@ class AddInspectionActivity : AppCompatActivity() {
 
     private fun renderAllStates() {
         binding.tvCerceveSayisi.text = cerceveSayisi.toString()
-        renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, anaAriDurumu, R.color.status_ok, R.color.status_danger)
-        renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, hastalikDurumu, R.color.status_danger, R.color.status_ok)
-        renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, ogulDurumu, R.color.status_warn, R.color.status_ok)
+        renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, anaAriDurumu, R.color.toggle_ok, R.color.toggle_danger)
+        renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, hastalikDurumu, R.color.toggle_danger, R.color.toggle_ok)
+        renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, ogulDurumu, R.color.toggle_warn, R.color.toggle_ok)
     }
 
     private fun renderTogglePair(
@@ -341,7 +341,7 @@ class AddInspectionActivity : AppCompatActivity() {
         val yokColor = ContextCompat.getColor(this, yokColorRes)
         val neutralBg = ContextCompat.getColor(this, R.color.neutral_btn_bg)
         val neutralStroke = ContextCompat.getColor(this, R.color.neutral_btn_stroke)
-        val white = ContextCompat.getColor(this, R.color.surface_white)
+        val white = ContextCompat.getColor(this, R.color.on_accent)
         val dark = ContextCompat.getColor(this, R.color.text_dark)
 
         if (isVarSelected) {

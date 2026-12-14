@@ -2,6 +2,7 @@ package com.ferhat.kovantakip.ui
 
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -71,6 +72,11 @@ class AddHiveActivity : AppCompatActivity() {
         outState.putBoolean(STATE_FORM_YUKLENDI, true)
     }
 
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        clearFocusOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
 
@@ -84,7 +90,7 @@ class AddHiveActivity : AppCompatActivity() {
         binding.btnCerceveArtir.setOnClickListener {
             if (cerceveSayisi < maksCerceve) {
                 cerceveSayisi++
-            } else if (maksCerceve < 20) {
+            } else if (maksCerceve < 30) {
                 maksCerceve++
                 cerceveSayisi++
             }
@@ -100,7 +106,7 @@ class AddHiveActivity : AppCompatActivity() {
         }
 
         binding.btnMaksArtir.setOnClickListener {
-            if (maksCerceve < 20) {
+            if (maksCerceve < 30) {
                 maksCerceve++
                 renderCounters()
             }
@@ -108,29 +114,29 @@ class AddHiveActivity : AppCompatActivity() {
 
         binding.btnAnaAriVar.setOnClickListener {
             kraliceAriVarMi = true
-            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, true, R.color.status_ok, R.color.status_danger)
+            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, true, R.color.toggle_ok, R.color.toggle_danger)
         }
         binding.btnAnaAriYok.setOnClickListener {
             kraliceAriVarMi = false
-            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, false, R.color.status_ok, R.color.status_danger)
+            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, false, R.color.toggle_ok, R.color.toggle_danger)
         }
 
         binding.btnHastalikVar.setOnClickListener {
             hastalikVarMi = true
-            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, true, R.color.status_danger, R.color.status_ok)
+            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, true, R.color.toggle_danger, R.color.toggle_ok)
         }
         binding.btnHastalikYok.setOnClickListener {
             hastalikVarMi = false
-            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, false, R.color.status_danger, R.color.status_ok)
+            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, false, R.color.toggle_danger, R.color.toggle_ok)
         }
 
         binding.btnOgulVar.setOnClickListener {
             ogulVarMi = true
-            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, true, R.color.status_warn, R.color.status_ok)
+            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, true, R.color.toggle_warn, R.color.toggle_ok)
         }
         binding.btnOgulYok.setOnClickListener {
             ogulVarMi = false
-            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, false, R.color.status_warn, R.color.status_ok)
+            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, false, R.color.toggle_warn, R.color.toggle_ok)
         }
 
         binding.btnOlustur.setOnClickListener {
@@ -220,9 +226,9 @@ class AddHiveActivity : AppCompatActivity() {
     }
 
     private fun renderAllToggles() {
-        renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, kraliceAriVarMi, R.color.status_ok, R.color.status_danger)
-        renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, hastalikVarMi, R.color.status_danger, R.color.status_ok)
-        renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, ogulVarMi, R.color.status_warn, R.color.status_ok)
+        renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, kraliceAriVarMi, R.color.toggle_ok, R.color.toggle_danger)
+        renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, hastalikVarMi, R.color.toggle_danger, R.color.toggle_ok)
+        renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, ogulVarMi, R.color.toggle_warn, R.color.toggle_ok)
     }
 
     private fun renderTogglePair(
@@ -236,7 +242,7 @@ class AddHiveActivity : AppCompatActivity() {
         val yokColor = ContextCompat.getColor(this, yokColorRes)
         val neutralBg = ContextCompat.getColor(this, R.color.neutral_btn_bg)
         val neutralStroke = ContextCompat.getColor(this, R.color.neutral_btn_stroke)
-        val white = ContextCompat.getColor(this, R.color.surface_white)
+        val white = ContextCompat.getColor(this, R.color.on_accent)
         val dark = ContextCompat.getColor(this, R.color.text_dark)
 
         if (isVarSelected) {

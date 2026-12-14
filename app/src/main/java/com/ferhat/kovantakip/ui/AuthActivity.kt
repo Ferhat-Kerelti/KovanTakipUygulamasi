@@ -1,9 +1,13 @@
 package com.ferhat.kovantakip.ui
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
+import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -20,6 +24,7 @@ class AuthActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAuthBinding
     private val viewModel: AuthViewModel by viewModels()
+    private var isRegisterMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,9 +32,24 @@ class AuthActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.applySystemBarInsets()
 
+        if (savedInstanceState != null) {
+            isRegisterMode = savedInstanceState.getBoolean(STATE_REGISTER_MODE, false)
+        }
+
         renderCloudBadge()
+        renderAuthMode()
         setupListeners()
         observeState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_REGISTER_MODE, isRegisterMode)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        clearFocusOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun renderCloudBadge() {
@@ -44,19 +64,85 @@ class AuthActivity : AppCompatActivity() {
         }
     }
 
+    private fun renderAuthMode() {
+        val amber = ContextCompat.getColor(this, R.color.amber_primary)
+        val onAccent = ContextCompat.getColor(this, R.color.on_accent)
+        val muted = ContextCompat.getColor(this, R.color.text_muted)
+
+        binding.tvError.visibility = View.GONE
+
+        if (isRegisterMode) {
+            binding.btnTabRegister.backgroundTintList = ColorStateList.valueOf(amber)
+            binding.btnTabRegister.setTextColor(onAccent)
+            binding.btnTabLogin.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+            binding.btnTabLogin.setTextColor(muted)
+
+            binding.tvAuthTitle.text = "HESAP OLUŞTUR"
+            binding.tvAuthSubtitle.text = "Ücretsiz hesap açın; kovan kayıtlarınız güvenle buluta yedeklensin."
+            binding.tilPassword.hint = "Şifre (en az 6 karakter)"
+            binding.etPassword.imeOptions = EditorInfo.IME_ACTION_NEXT
+            binding.tilConfirmPassword.visibility = View.VISIBLE
+            binding.btnForgotPassword.visibility = View.GONE
+            binding.btnSubmit.text = "HESAP OLUŞTUR"
+            binding.btnSwitchMode.text = "Zaten hesabınız var mı? Giriş Yap"
+        } else {
+            binding.btnTabLogin.backgroundTintList = ColorStateList.valueOf(amber)
+            binding.btnTabLogin.setTextColor(onAccent)
+            binding.btnTabRegister.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+            binding.btnTabRegister.setTextColor(muted)
+
+            binding.tvAuthTitle.text = "GİRİŞ YAP"
+            binding.tvAuthSubtitle.text = "Şehirde bir kez giriş yapın, arazide tamamen internetsiz çalışın."
+            binding.tilPassword.hint = "Şifre"
+            binding.etPassword.imeOptions = EditorInfo.IME_ACTION_DONE
+            binding.tilConfirmPassword.visibility = View.GONE
+            binding.etConfirmPassword.setText("")
+            binding.btnForgotPassword.visibility = View.VISIBLE
+            binding.btnSubmit.text = "GİRİŞ YAP"
+            binding.btnSwitchMode.text = "Hesabınız yok mu? Kayıt Ol"
+        }
+    }
+
     private fun setupListeners() {
-        binding.btnLogin.setOnClickListener {
-            binding.tvError.visibility = View.GONE
-            val email = binding.etEmail.text?.toString().orEmpty()
-            val password = binding.etPassword.text?.toString().orEmpty()
-            viewModel.girisYap(email, password)
+        binding.btnTabLogin.setOnClickListener {
+            if (isRegisterMode) {
+                isRegisterMode = false
+                renderAuthMode()
+            }
         }
 
-        binding.btnRegister.setOnClickListener {
-            binding.tvError.visibility = View.GONE
-            val email = binding.etEmail.text?.toString().orEmpty()
-            val password = binding.etPassword.text?.toString().orEmpty()
-            viewModel.kayitOl(email, password)
+        binding.btnTabRegister.setOnClickListener {
+            if (!isRegisterMode) {
+                isRegisterMode = true
+                renderAuthMode()
+            }
+        }
+
+        binding.btnSwitchMode.setOnClickListener {
+            isRegisterMode = !isRegisterMode
+            renderAuthMode()
+        }
+
+        binding.btnSubmit.setOnClickListener {
+            submitAuthForm()
+        }
+
+        binding.etConfirmPassword.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submitAuthForm()
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.etPassword.setOnEditorActionListener { _, actionId, _ ->
+            if (!isRegisterMode && actionId == EditorInfo.IME_ACTION_DONE) {
+                submitAuthForm()
+                true
+            } else {
+                false
+            }
         }
 
         binding.btnForgotPassword.setOnClickListener {
@@ -66,6 +152,24 @@ class AuthActivity : AppCompatActivity() {
         binding.btnGuest.setOnClickListener {
             binding.tvError.visibility = View.GONE
             viewModel.misafirOlarakDevamEt()
+        }
+    }
+
+    private fun submitAuthForm() {
+        binding.tvError.visibility = View.GONE
+        val email = binding.etEmail.text?.toString().orEmpty()
+        val password = binding.etPassword.text?.toString().orEmpty()
+
+        if (isRegisterMode) {
+            val confirmPassword = binding.etConfirmPassword.text?.toString().orEmpty()
+            if (password != confirmPassword) {
+                binding.tvError.text = "Girilen şifreler birbiriyle eşleşmiyor."
+                binding.tvError.visibility = View.VISIBLE
+                return
+            }
+            viewModel.kayitOl(email, password)
+        } else {
+            viewModel.girisYap(email, password)
         }
     }
 
@@ -97,8 +201,15 @@ class AuthActivity : AppCompatActivity() {
 
     private fun observeState() {
         viewModel.isLoading.observe(this) { loading ->
-            binding.btnLogin.isEnabled = !loading
-            binding.btnRegister.isEnabled = !loading
+            binding.btnTabLogin.isEnabled = !loading
+            binding.btnTabRegister.isEnabled = !loading
+            binding.btnSubmit.isEnabled = !loading
+            binding.btnSubmit.text = when {
+                loading -> "İşleniyor..."
+                isRegisterMode -> "HESAP OLUŞTUR"
+                else -> "GİRİŞ YAP"
+            }
+            binding.btnSwitchMode.isEnabled = !loading
             binding.btnForgotPassword.isEnabled = !loading
             binding.btnGuest.isEnabled = !loading
         }
@@ -133,5 +244,9 @@ class AuthActivity : AppCompatActivity() {
                 null -> Unit
             }
         }
+    }
+
+    companion object {
+        private const val STATE_REGISTER_MODE = "state_register_mode"
     }
 }

@@ -3,11 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/amber_bg">
+    android:background="@color/amber_bg"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
         android:orientation="vertical">
 
         <!-- Üst Başlık ve Senkronizasyon Durumu -->
@@ -42,15 +46,36 @@
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnAccount"
-                    style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:clickable="true"
                     android:contentDescription="Profil ve Ayarlar"
-                    app:backgroundTint="@color/amber_light"
-                    app:icon="@drawable/ic_account"
-                    app:iconTint="@color/text_dark" />
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/amber_light"
+                    app:cardCornerRadius="23dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/amber_stroke"
+                    app:strokeWidth="1.5dp">
+
+                    <ImageView
+                        android:id="@+id/imgAccountPhoto"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Profil Fotoğrafı"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/imgAccountPlaceholder"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Profil ve Ayarlar"
+                        android:src="@drawable/ic_account"
+                        app:tint="@color/text_dark" />
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
             <LinearLayout
@@ -287,6 +312,6 @@
         app:backgroundTint="@color/amber_primary"
         app:fabCustomSize="68dp"
         app:maxImageSize="34dp"
-        app:tint="@color/surface_white" />
+        app:tint="@color/on_accent" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

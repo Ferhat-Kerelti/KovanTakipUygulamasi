@@ -48,12 +48,12 @@
             android:paddingHorizontal="20dp"
             android:paddingBottom="28dp">
 
-            <!-- 1. Profil Özeti Kartı -->
+            <!-- 1. Modern Profil Özeti & Fotoğraf Kartı -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="@color/surface_white"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="2dp"
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1.5dp">
@@ -61,138 +61,275 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical"
                     android:padding="20dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                    <!-- Tıklanabilir Profil Fotoğrafı + Kamera Rozeti -->
+                    <FrameLayout
+                        android:id="@+id/layoutAvatarPicker"
+                        android:layout_width="92dp"
+                        android:layout_height="92dp"
+                        android:clickable="true"
+                        android:contentDescription="Profil fotoğrafı seç"
+                        android:focusable="true">
 
                         <com.google.android.material.card.MaterialCardView
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
+                            android:layout_width="86dp"
+                            android:layout_height="86dp"
+                            android:layout_gravity="center"
                             app:cardBackgroundColor="@color/amber_light"
-                            app:cardCornerRadius="28dp"
+                            app:cardCornerRadius="43dp"
                             app:cardElevation="0dp"
                             app:strokeColor="@color/amber_primary"
-                            app:strokeWidth="1.5dp">
+                            app:strokeWidth="2dp">
 
                             <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:id="@+id/imgProfilePhoto"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="Profil Fotoğrafı"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone" />
+
+                            <ImageView
+                                android:id="@+id/imgProfilePlaceholder"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
                                 android:layout_gravity="center"
-                                android:contentDescription="Profil"
+                                android:contentDescription="Varsayılan Profil İkonu"
                                 android:src="@drawable/ic_honeycomb" />
                         </com.google.android.material.card.MaterialCardView>
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="bottom|end"
+                            app:cardBackgroundColor="@color/amber_primary"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="2dp"
+                            app:strokeColor="@color/surface_white"
+                            app:strokeWidth="2dp">
 
-                            <TextView
-                                android:id="@+id/tvAccountTitle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="Arıcı Hesabı"
-                                android:textColor="@color/text_dark"
-                                android:textSize="17sp"
-                                android:textStyle="bold" />
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Fotoğrafı düzenle"
+                                android:src="@drawable/ic_camera"
+                                app:tint="@color/on_accent" />
+                        </com.google.android.material.card.MaterialCardView>
+                    </FrameLayout>
 
-                            <TextView
-                                android:id="@+id/tvAccountBadge"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:background="@drawable/bg_badge_ok"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="3dp"
-                                android:text="Firebase Bulut Aktif"
-                                android:textColor="@color/status_ok"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/tvChangePhoto"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:text="Fotoğraf Ekle"
+                        android:textColor="@color/amber_primary_dark"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="14dp"
-                        android:background="@color/card_stroke" />
+                    <TextView
+                        android:id="@+id/tvAccountTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="Arıcı Hesabı"
+                        android:textColor="@color/text_dark"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                    <!-- Mini İstatistik Satırı -->
+                    <TextView
+                        android:id="@+id/tvAccountBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_badge_ok"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
+                        android:text="Firebase Bulut Hesabı"
+                        android:textColor="@color/status_ok"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <!-- Modern İstatistik Kutucukları -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
                         android:orientation="horizontal">
 
-                        <LinearLayout
+                        <com.google.android.material.card.MaterialCardView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            app:cardBackgroundColor="@color/neutral_btn_bg"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Toplam Kovan"
-                                android:textColor="@color/text_muted"
-                                android:textSize="12sp" />
+                                android:gravity="center"
+                                android:orientation="vertical"
+                                android:paddingVertical="12dp">
 
-                            <TextView
-                                android:id="@+id/tvProfileHiveCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="0"
-                                android:textColor="@color/text_dark"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tvProfileHiveCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="0"
+                                    android:textColor="@color/text_dark"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold" />
 
-                        <LinearLayout
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Toplam Kovan"
+                                    android:textColor="@color/text_muted"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            app:cardBackgroundColor="@color/neutral_btn_bg"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Yedek Bekleyen"
-                                android:textColor="@color/text_muted"
-                                android:textSize="12sp" />
+                                android:gravity="center"
+                                android:orientation="vertical"
+                                android:paddingVertical="12dp">
 
-                            <TextView
-                                android:id="@+id/tvProfilePendingCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="0"
-                                android:textColor="@color/amber_primary_dark"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tvProfilePendingCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="0"
+                                    android:textColor="@color/amber_primary_dark"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Yedek Bekleyen"
+                                    android:textColor="@color/text_muted"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvLastSync"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
                         android:text="Son Bulut Yedeklemesi: Henüz yapılmadı"
                         android:textColor="@color/text_muted"
-                        android:textSize="13sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2. Bulut & Hesap İşlemleri Kartı -->
+            <!-- 2. Görünüm / Tema Ayarları Kartı -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1.5dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Görünüm ve Tema"
+                        android:textColor="@color/text_dark"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Güneş altında açık, akşam kontrolünde koyu temayı seçin"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnThemeLight"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:paddingHorizontal="8dp"
+                            android:text="Açık Tema"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="14dp"
+                            app:icon="@drawable/ic_sun"
+                            app:iconGravity="textStart"
+                            app:iconPadding="6dp"
+                            app:iconSize="18dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnThemeDark"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:paddingHorizontal="8dp"
+                            android:text="Koyu Tema"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="14dp"
+                            app:icon="@drawable/ic_moon"
+                            app:iconGravity="textStart"
+                            app:iconPadding="6dp"
+                            app:iconSize="18dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 3. Bulut & Hesap İşlemleri Kartı -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardCloudActions"
                 android:layout_width="match_parent"
@@ -225,13 +362,13 @@
                         android:layout_marginTop="12dp"
                         android:backgroundTint="@color/amber_primary"
                         android:text="Şimdi Buluta Yedekle"
-                        android:textColor="@color/surface_white"
+                        android:textColor="@color/on_accent"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         app:cornerRadius="14dp"
                         app:icon="@drawable/ic_sync"
                         app:iconGravity="textStart"
-                        app:iconTint="@color/surface_white" />
+                        app:iconTint="@color/on_accent" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetPassword"
@@ -285,7 +422,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3. Arılık Tercihleri Kartı -->
+            <!-- 4. Arılık Tercihleri Kartı -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -389,10 +526,17 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Varsayılan Kovan Çerçeve Kapasitesi"
+                        android:text="Varsayılan Maks. Çerçeve Kapasitesi"
                         android:textColor="@color/text_dark"
                         android:textSize="14sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Tek katlı (10) veya katlı kovanlar (20 / 30) için başlangıç kapasitesi"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -401,25 +545,11 @@
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnKap8"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="46dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:maxLines="1"
-                            android:paddingHorizontal="6dp"
-                            android:text="8 Çerçeve"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="12dp" />
-
-                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnKap10"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="46dp"
-                            android:layout_marginHorizontal="3dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:maxLines="1"
                             android:paddingHorizontal="6dp"
@@ -429,7 +559,21 @@
                             app:cornerRadius="12dp" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnKap12"
+                            android:id="@+id/btnKap20"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_marginHorizontal="3dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
+                            android:text="20 Çerçeve"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnKap30"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="46dp"
@@ -437,7 +581,7 @@
                             android:layout_weight="1"
                             android:maxLines="1"
                             android:paddingHorizontal="6dp"
-                            android:text="12 Çerçeve"
+                            android:text="30 Çerçeve"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
@@ -445,7 +589,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 4. Uygulama ve Gizlilik Kartı -->
+            <!-- 5. Uygulama ve Gizlilik Kartı -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

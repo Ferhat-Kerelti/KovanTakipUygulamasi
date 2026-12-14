@@ -2,10 +2,16 @@ package com.ferhat.kovantakip.ui
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -14,11 +20,21 @@ import com.ferhat.kovantakip.databinding.ActivityProfileBinding
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.io.File
+import java.io.FileOutputStream
 
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityProfileBinding
     private val viewModel: KovanViewModel by viewModels()
+
+    private val photoPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            savePickedProfilePhoto(uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,6 +43,7 @@ class ProfileActivity : AppCompatActivity() {
         binding.root.applySystemBarInsets()
 
         renderAccountHeader()
+        renderProfilePhoto()
         renderPreferences()
         setupListeners()
         observeData()
@@ -57,8 +74,31 @@ class ProfileActivity : AppCompatActivity() {
         }
     }
 
+    private fun renderProfilePhoto() {
+        val path = viewModel.getProfilePhotoPath()
+        val file = path?.let { File(it) }
+        if (file != null && file.exists()) {
+            val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+            if (bitmap != null) {
+                binding.imgProfilePhoto.setImageBitmap(bitmap)
+                binding.imgProfilePhoto.visibility = View.VISIBLE
+                binding.imgProfilePlaceholder.visibility = View.GONE
+                binding.tvChangePhoto.text = "Fotoğrafı Değiştir"
+                return
+            }
+        }
+        binding.imgProfilePhoto.setImageDrawable(null)
+        binding.imgProfilePhoto.visibility = View.GONE
+        binding.imgProfilePlaceholder.visibility = View.VISIBLE
+        binding.tvChangePhoto.text = "Fotoğraf Ekle"
+    }
+
     private fun renderPreferences() {
         binding.switchAutoSync.isChecked = viewModel.otomatikYedeklemeAcik
+
+        val koyuTema = viewModel.koyuTemaAcik
+        styleOptionButton(binding.btnThemeLight, !koyuTema)
+        styleOptionButton(binding.btnThemeDark, koyuTema)
 
         val seciliGun = viewModel.bakimAraligiGun
         val gunMap = mapOf(
@@ -69,11 +109,19 @@ class ProfileActivity : AppCompatActivity() {
         )
         gunMap.forEach { (gun, btn) -> styleOptionButton(btn, gun == seciliGun) }
 
-        val seciliKap = viewModel.varsayilanMaksCerceve
+        val rawKap = viewModel.varsayilanMaksCerceve
+        val seciliKap = when {
+            rawKap <= 15 -> 10
+            rawKap <= 25 -> 20
+            else -> 30
+        }
+        if (rawKap != seciliKap) {
+            viewModel.varsayilanMaksCerceve = seciliKap
+        }
         val kapMap = mapOf(
-            8 to binding.btnKap8,
             10 to binding.btnKap10,
-            12 to binding.btnKap12
+            20 to binding.btnKap20,
+            30 to binding.btnKap30
         )
         kapMap.forEach { (kap, btn) -> styleOptionButton(btn, kap == seciliKap) }
     }
@@ -84,21 +132,39 @@ class ProfileActivity : AppCompatActivity() {
         val amberDark = ContextCompat.getColor(this, R.color.amber_primary_dark)
         val stroke = ContextCompat.getColor(this, R.color.neutral_btn_stroke)
         val dark = ContextCompat.getColor(this, R.color.text_dark)
-        val white = ContextCompat.getColor(this, R.color.surface_white)
+        val surface = ContextCompat.getColor(this, R.color.surface_white)
 
         if (selected) {
             button.backgroundTintList = ColorStateList.valueOf(amberLight)
             button.setTextColor(amberDark)
+            button.iconTint = ColorStateList.valueOf(amberDark)
             button.strokeColor = ColorStateList.valueOf(amber)
         } else {
-            button.backgroundTintList = ColorStateList.valueOf(white)
+            button.backgroundTintList = ColorStateList.valueOf(surface)
             button.setTextColor(dark)
+            button.iconTint = ColorStateList.valueOf(dark)
             button.strokeColor = ColorStateList.valueOf(stroke)
         }
     }
 
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
+
+        val openPhotoActions = View.OnClickListener { onProfilePhotoClicked() }
+        binding.layoutAvatarPicker.setOnClickListener(openPhotoActions)
+        binding.tvChangePhoto.setOnClickListener(openPhotoActions)
+
+        binding.btnThemeLight.setOnClickListener {
+            if (viewModel.koyuTemaAcik) {
+                viewModel.koyuTemaAcik = false
+            }
+        }
+
+        binding.btnThemeDark.setOnClickListener {
+            if (!viewModel.koyuTemaAcik) {
+                viewModel.koyuTemaAcik = true
+            }
+        }
 
         binding.btnProfileSync.setOnClickListener {
             viewModel.bulutaYedekle()
@@ -127,9 +193,9 @@ class ProfileActivity : AppCompatActivity() {
         binding.btnGun21.setOnClickListener { selectBakimGun(21) }
         binding.btnGun30.setOnClickListener { selectBakimGun(30) }
 
-        binding.btnKap8.setOnClickListener { selectKapasite(8) }
         binding.btnKap10.setOnClickListener { selectKapasite(10) }
-        binding.btnKap12.setOnClickListener { selectKapasite(12) }
+        binding.btnKap20.setOnClickListener { selectKapasite(20) }
+        binding.btnKap30.setOnClickListener { selectKapasite(30) }
 
         binding.btnPrivacyPolicy.setOnClickListener {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
@@ -154,6 +220,121 @@ class ProfileActivity : AppCompatActivity() {
                     finish()
                 }
                 .show()
+        }
+    }
+
+    private fun onProfilePhotoClicked() {
+        val currentPath = viewModel.getProfilePhotoPath()
+        val hasPhoto = !currentPath.isNullOrBlank() && File(currentPath).exists()
+        if (!hasPhoto) {
+            launchPhotoPicker()
+            return
+        }
+
+        val options = arrayOf("Galeriden Yeni Fotoğraf Seç", "Profil Fotoğrafını Kaldır")
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Profil Fotoğrafı")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> launchPhotoPicker()
+                    1 -> removeProfilePhoto()
+                }
+            }
+            .setNegativeButton("İptal", null)
+            .show()
+    }
+
+    private fun launchPhotoPicker() {
+        photoPickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
+    private fun removeProfilePhoto() {
+        val existingPath = viewModel.getProfilePhotoPath()
+        if (!existingPath.isNullOrBlank()) {
+            runCatching { File(existingPath).delete() }
+        }
+        viewModel.setProfilePhotoPath(null)
+        renderProfilePhoto()
+        Toast.makeText(this, "Profil fotoğrafı kaldırıldı.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun savePickedProfilePhoto(uri: Uri) {
+        try {
+            val rawBitmap = decodeScaledBitmap(uri, 512) ?: run {
+                Toast.makeText(this, "Fotoğraf okunamadı.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val rotated = applyExifRotation(uri, rawBitmap)
+            val square = centerCropSquare(rotated)
+
+            val dir = File(filesDir, "profile_photos").apply { mkdirs() }
+            val safeId = viewModel.activeUserId().replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            val targetFile = File(dir, "avatar_$safeId.jpg")
+            FileOutputStream(targetFile).use { out ->
+                square.compress(Bitmap.CompressFormat.JPEG, 88, out)
+            }
+
+            if (square !== rotated) square.recycle()
+            if (rotated !== rawBitmap) rotated.recycle()
+            rawBitmap.recycle()
+
+            viewModel.setProfilePhotoPath(targetFile.absolutePath)
+            renderProfilePhoto()
+            Toast.makeText(this, "Profil fotoğrafı güncellendi.", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Profil fotoğrafı kaydedilemedi.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun decodeScaledBitmap(uri: Uri, targetSize: Int): Bitmap? {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, boundsOpts) }
+        val maxDim = maxOf(boundsOpts.outWidth, boundsOpts.outHeight)
+        if (maxDim <= 0) return null
+
+        var sampleSize = 1
+        while (maxDim / (sampleSize * 2) >= targetSize) {
+            sampleSize *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        return contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, decodeOpts)
+        }
+    }
+
+    private fun applyExifRotation(uri: Uri, bitmap: Bitmap): Bitmap {
+        val degrees = runCatching {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                when (ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        }.getOrDefault(0f)
+
+        if (degrees == 0f) return bitmap
+        val matrix = Matrix().apply { postRotate(degrees) }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+    private fun centerCropSquare(bitmap: Bitmap): Bitmap {
+        val size = minOf(bitmap.width, bitmap.height)
+        val x = (bitmap.width - size) / 2
+        val y = (bitmap.height - size) / 2
+        val cropped = Bitmap.createBitmap(bitmap, x, y, size, size)
+        return if (size > 512) {
+            val scaled = Bitmap.createScaledBitmap(cropped, 512, 512, true)
+            if (cropped !== bitmap) cropped.recycle()
+            scaled
+        } else {
+            cropped
         }
     }
 
