@@ -24,6 +24,21 @@ interface KovanDao {
     @Query("SELECT COUNT(*) FROM kovanlar WHERE user_id = :userId")
     suspend fun kovanSayisi(userId: String): Int
 
+    @Query("SELECT kovan_no_adi FROM kovanlar WHERE user_id = :userId")
+    suspend fun kovanAdlariniGetir(userId: String): List<String>
+
+    @Query(
+        "SELECT COUNT(*) FROM kovanlar " +
+            "WHERE user_id = :userId " +
+            "AND LOWER(TRIM(kovan_no_adi)) = LOWER(TRIM(:kovanAdi)) " +
+            "AND kovan_id != :haricKovanId"
+    )
+    suspend fun ayniAdlaKovanVarMi(
+        userId: String,
+        kovanAdi: String,
+        haricKovanId: String = ""
+    ): Int
+
     @Query("SELECT COUNT(*) FROM kovanlar WHERE user_id = :userId AND senkronize_edildi_mi = 0")
     fun senkronizeEdilmemisKovanSayisi(userId: String): LiveData<Int>
 

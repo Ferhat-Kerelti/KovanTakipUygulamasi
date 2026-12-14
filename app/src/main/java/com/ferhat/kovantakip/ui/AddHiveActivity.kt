@@ -161,6 +161,14 @@ class AddHiveActivity : AppCompatActivity() {
                 finish()
             }
         }
+
+        viewModel.hataMesaji.observe(this) { hata ->
+            if (!hata.isNullOrBlank()) {
+                binding.tilKovanAdi.error = hata
+                binding.btnOlustur.isEnabled = true
+                viewModel.clearHataMesaji()
+            }
+        }
     }
 
     private fun renderCounters() {

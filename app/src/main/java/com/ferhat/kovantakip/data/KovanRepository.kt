@@ -194,8 +194,22 @@ class KovanRepository(
     }
 
     suspend fun sonrakiKovanNumarasiOnerisi(): String {
-        val sayi = kovanDao.kovanSayisi(activeUserId())
-        return "Kovan #${sayi + 1}"
+        val mevcutAdlar = kovanDao.kovanAdlariniGetir(activeUserId())
+        val mevcutAdlarLower = mevcutAdlar.map { it.trim().lowercase() }.toSet()
+        val numaraRegex = Regex("#(\\d+)")
+        val enYuksekNo = mevcutAdlar
+            .mapNotNull { ad -> numaraRegex.find(ad)?.groupValues?.get(1)?.toIntOrNull() }
+            .maxOrNull() ?: mevcutAdlar.size
+
+        var adayNo = maxOf(enYuksekNo, mevcutAdlar.size) + 1
+        while ("kovan #$adayNo" in mevcutAdlarLower) {
+            adayNo++
+        }
+        return "Kovan #$adayNo"
+    }
+
+    suspend fun ayniAdlaKovanVarMi(kovanAdi: String, haricKovanId: String = ""): Boolean {
+        return kovanDao.ayniAdlaKovanVarMi(activeUserId(), kovanAdi, haricKovanId) > 0
     }
 
     fun bekleyenSenkronizasyonSayisiIzle(): LiveData<Int> {
