@@ -17,6 +17,9 @@ interface BakimKaydiDao {
     @Query("SELECT * FROM bakim_kayitlari WHERE kovan_id = :kovanId ORDER BY bakim_tarihi DESC")
     suspend fun kovanBakimlariniGetir(kovanId: String): List<BakimKaydiEntity>
 
+    @Query("SELECT * FROM bakim_kayitlari WHERE user_id = :userId")
+    suspend fun kullaniciBakimlariniGetir(userId: String): List<BakimKaydiEntity>
+
     @Query("SELECT COUNT(*) FROM bakim_kayitlari WHERE user_id = :userId AND senkronize_edildi_mi = 0")
     fun senkronizeEdilmemisBakimSayisi(userId: String): LiveData<Int>
 

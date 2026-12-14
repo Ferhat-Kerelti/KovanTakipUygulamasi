@@ -2,7 +2,11 @@ package com.ferhat.kovantakip.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -10,6 +14,7 @@ import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.databinding.ActivityAuthBinding
 import com.ferhat.kovantakip.viewmodel.AuthEvent
 import com.ferhat.kovantakip.viewmodel.AuthViewModel
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class AuthActivity : AppCompatActivity() {
 
@@ -54,16 +59,47 @@ class AuthActivity : AppCompatActivity() {
             viewModel.kayitOl(email, password)
         }
 
+        binding.btnForgotPassword.setOnClickListener {
+            showForgotPasswordDialog()
+        }
+
         binding.btnGuest.setOnClickListener {
             binding.tvError.visibility = View.GONE
             viewModel.misafirOlarakDevamEt()
         }
     }
 
+    private fun showForgotPasswordDialog() {
+        val input = EditText(this).apply {
+            hint = "Kayıtlı e-posta adresiniz"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setText(binding.etEmail.text?.toString().orEmpty())
+            setSelection(text.length)
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Şifre Sıfırlama")
+            .setMessage("Kayıtlı e-posta adresinizi girin; yeni şifre belirlemeniz için sıfırlama bağlantısı gönderelim.")
+            .setView(container)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Bağlantı Gönder") { _, _ ->
+                binding.tvError.visibility = View.GONE
+                val email = input.text?.toString().orEmpty()
+                viewModel.sifreSifirla(email)
+            }
+            .show()
+    }
+
     private fun observeState() {
         viewModel.isLoading.observe(this) { loading ->
             binding.btnLogin.isEnabled = !loading
             binding.btnRegister.isEnabled = !loading
+            binding.btnForgotPassword.isEnabled = !loading
             binding.btnGuest.isEnabled = !loading
         }
 
@@ -76,6 +112,16 @@ class AuthActivity : AppCompatActivity() {
                     }
                     startActivity(intent)
                     finish()
+                }
+
+                is AuthEvent.PasswordResetSent -> {
+                    Toast.makeText(this, event.message, Toast.LENGTH_LONG).show()
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("E-posta Gönderildi")
+                        .setMessage(event.message)
+                        .setPositiveButton("Tamam", null)
+                        .show()
+                    viewModel.clearEvent()
                 }
 
                 is AuthEvent.Error -> {

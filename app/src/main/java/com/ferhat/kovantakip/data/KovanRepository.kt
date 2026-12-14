@@ -38,7 +38,6 @@ class KovanRepository(
     private val syncScheduler: SyncScheduler
 ) {
 
-    // Eşzamanlı birden fazla senkronizasyonun aynı kaydı iki kez göndermesini kesin olarak engeller
     private val syncMutex = Mutex()
 
     fun isLoggedIn(): Boolean = sessionManager.isLoggedIn
@@ -46,6 +45,18 @@ class KovanRepository(
     fun currentEmail(): String? = sessionManager.currentEmail
     fun isCloudConfigured(): Boolean = cloudSyncService.isConfigured
     fun isOnline(): Boolean = cloudSyncService.isNetworkAvailable
+
+    var bakimAraligiGun: Int
+        get() = sessionManager.bakimAraligiGun
+        set(value) { sessionManager.bakimAraligiGun = value }
+
+    var varsayilanMaksCerceve: Int
+        get() = sessionManager.varsayilanMaksCerceve
+        set(value) { sessionManager.varsayilanMaksCerceve = value }
+
+    var otomatikYedeklemeAcik: Boolean
+        get() = sessionManager.otomatikYedeklemeAcik
+        set(value) { sessionManager.otomatikYedeklemeAcik = value }
 
     fun activeUserId(): String =
         sessionManager.currentUserId ?: SessionManager.LOCAL_GUEST_ID
@@ -158,6 +169,14 @@ class KovanRepository(
         return Result.success(kullanici)
     }
 
+    suspend fun sifreSifirlamaGonder(email: String): Result<Unit> {
+        val cleanEmail = email.trim().lowercase()
+        if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
+            return Result.failure(IllegalArgumentException("Geçerli bir e-posta adresi girin."))
+        }
+        return cloudSyncService.sendPasswordResetEmail(cleanEmail)
+    }
+
     fun cikisYap() {
         cloudSyncService.signOut()
         sessionManager.logout()
@@ -235,9 +254,13 @@ class KovanRepository(
         kovanNoAdi: String,
         cerceveSayisi: Int,
         maksCerceve: Int,
-        anaAriVarMi: Boolean
+        anaAriVarMi: Boolean,
+        hastalikVarMi: Boolean = false,
+        ogulVarMi: Boolean = false
     ): KovanEntity {
         val uid = ensureActiveUserExists()
+        val simdi = System.currentTimeMillis()
+        val yeniSira = kovanDao.enYuksekSiraNo(uid) + 1
         val kovan = KovanEntity(
             kovanId = UUID.randomUUID().toString(),
             userId = uid,
@@ -245,10 +268,11 @@ class KovanRepository(
             cerceveSayisi = cerceveSayisi.coerceIn(0, maksCerceve),
             maksCerceve = maksCerceve.coerceAtLeast(1),
             anaAriVarMi = anaAriVarMi,
-            hastalikVarMi = false,
-            sonOgulTarihi = null,
-            sonBakimTarihi = System.currentTimeMillis(),
-            senkronizeEdildiMi = false
+            hastalikVarMi = hastalikVarMi,
+            sonOgulTarihi = if (ogulVarMi) simdi else null,
+            sonBakimTarihi = simdi,
+            senkronizeEdildiMi = false,
+            siraNo = yeniSira
         )
         kovanDao.ekle(kovan)
         triggerAutoSyncOrSchedule()
@@ -258,6 +282,14 @@ class KovanRepository(
     suspend fun kovanGuncelle(kovan: KovanEntity) {
         kovanDao.guncelle(kovan.copy(senkronizeEdildiMi = false))
         triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun kovanSiralamasiniKaydet(siraliKovanlar: List<KovanEntity>) {
+        siraliKovanlar.forEachIndexed { index, kovan ->
+            if (kovan.siraNo != index) {
+                kovanDao.siraGuncelle(kovan.kovanId, index)
+            }
+        }
     }
 
     suspend fun kovanSil(kovan: KovanEntity) {
@@ -340,7 +372,9 @@ class KovanRepository(
             )
         }
         if (!cloudSyncService.isNetworkAvailable) {
-            syncScheduler.scheduleWhenOnline()
+            if (otomatikYedeklemeAcik) {
+                syncScheduler.scheduleWhenOnline()
+            }
             return@withLock SyncResult(
                 success = false,
                 message = "İnternet bağlantısı yok. Kayıtlar cihazda güvende, internet gelince otomatik yedeklenecek."
@@ -381,22 +415,23 @@ class KovanRepository(
         kullaniciDao.sonSenkronizasyonGuncelle(uid, simdi)
         cloudSyncService.upsertUserProfile(uid, sessionManager.currentEmail, simdi)
 
-        val pulled = pullFromCloudSilently(uid)
+        val pulledNewOrChanged = pullFromCloudSilently(uid)
 
         val msg = when {
-            pushedTotal > 0 -> "$pushedTotal kayıt Firebase bulutuna yedeklendi."
-            pulled > 0 -> "Buluttan $pulled kayıt cihazla eşitlendi."
-            else -> "Tüm veriler Firebase ile güncel."
+            pushedTotal > 0 && pulledNewOrChanged > 0 ->
+                "$pushedTotal kayıt yedeklendi, buluttan $pulledNewOrChanged yeni kayıt indirildi."
+            pushedTotal > 0 ->
+                "$pushedTotal kayıt Firebase bulutuna yedeklendi."
+            pulledNewOrChanged > 0 ->
+                "Buluttan $pulledNewOrChanged yeni kayıt cihazla eşitlendi."
+            else ->
+                "Tüm veriler Firebase ile güncel."
         }
-        SyncResult(success = true, pushedCount = pushedTotal, pulledCount = pulled, message = msg)
+        SyncResult(success = true, pushedCount = pushedTotal, pulledCount = pulledNewOrChanged, message = msg)
     }
 
-    /**
-     * İnternet varsa anında senkronizasyon dener; internet yoksa veya gönderim başarısızsa
-     * WorkManager tekil işini kuyruğa alır (internet geldiği anda otomatik senkronize olur).
-     */
     private suspend fun triggerAutoSyncOrSchedule() {
-        if (isGuest() || !isLoggedIn() || !cloudSyncService.isConfigured) return
+        if (!otomatikYedeklemeAcik || isGuest() || !isLoggedIn() || !cloudSyncService.isConfigured) return
 
         if (cloudSyncService.isNetworkAvailable) {
             val result = try {
@@ -412,25 +447,51 @@ class KovanRepository(
         }
     }
 
+    /**
+     * Buluttan yalnızca cihazda eksik veya değişmiş kayıtları ekler ve gerçek değişen sayısını döner.
+     * Böylece her "Yedekle" basımında mevcut kayıtlar tekrar "eşitlendi" diye sayılmaz.
+     */
     private suspend fun pullFromCloudSilently(userId: String): Int {
         val pull = cloudSyncService.pullAllUserData(userId)
         val data = pull.getOrNull() ?: return 0
 
-        // Yerelde henüz buluta gönderilmemiş (senkronize_edildi_mi = 0) kayıtları asla ezme
-        val localUnsyncedKovanIds = kovanDao.senkronizeEdilmemisKovanlariGetir(userId)
-            .map { it.kovanId }.toSet()
-        val localUnsyncedBakimIds = bakimKaydiDao.senkronizeEdilmemisBakimlariGetir(userId)
-            .map { it.kayitId }.toSet()
+        val mevcutKovanMap = kovanDao.kullaniciKovanlariniGetir(userId).associateBy { it.kovanId }
+        val mevcutBakimMap = bakimKaydiDao.kullaniciBakimlariniGetir(userId).associateBy { it.kayitId }
 
-        val safeKovanlar = data.kovanlar.filterNot { it.kovanId in localUnsyncedKovanIds }
-        val safeBakimlar = data.bakimKayitlari.filterNot { it.kayitId in localUnsyncedBakimIds }
+        val localUnsyncedKovanIds = mevcutKovanMap.values
+            .filter { !it.senkronizeEdildiMi }.map { it.kovanId }.toSet()
+        val localUnsyncedBakimIds = mevcutBakimMap.values
+            .filter { !it.senkronizeEdildiMi }.map { it.kayitId }.toSet()
 
-        if (safeKovanlar.isNotEmpty()) {
-            kovanDao.topluEkle(safeKovanlar)
+        val eklenecekKovanlar = data.kovanlar
+            .filterNot { it.kovanId in localUnsyncedKovanIds }
+            .map { bulutKovan ->
+                // Yerelde özel sıralama yapıldıysa yerel sıra numarasını koru
+                val yerel = mevcutKovanMap[bulutKovan.kovanId]
+                if (yerel != null && bulutKovan.siraNo == 0 && yerel.siraNo != 0) {
+                    bulutKovan.copy(siraNo = yerel.siraNo)
+                } else {
+                    bulutKovan
+                }
+            }
+            .filter { bulutKovan ->
+                val yerel = mevcutKovanMap[bulutKovan.kovanId]
+                yerel == null || yerel != bulutKovan
+            }
+
+        val eklenecekBakimlar = data.bakimKayitlari
+            .filterNot { it.kayitId in localUnsyncedBakimIds }
+            .filter { bulutBakim ->
+                val yerel = mevcutBakimMap[bulutBakim.kayitId]
+                yerel == null || yerel != bulutBakim
+            }
+
+        if (eklenecekKovanlar.isNotEmpty()) {
+            kovanDao.topluEkle(eklenecekKovanlar)
         }
-        if (safeBakimlar.isNotEmpty()) {
-            bakimKaydiDao.topluEkle(safeBakimlar)
+        if (eklenecekBakimlar.isNotEmpty()) {
+            bakimKaydiDao.topluEkle(eklenecekBakimlar)
         }
-        return safeKovanlar.size + safeBakimlar.size
+        return eklenecekKovanlar.size + eklenecekBakimlar.size
     }
 }

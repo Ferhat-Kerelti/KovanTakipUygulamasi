@@ -49,13 +49,19 @@ data class KovanEntity(
     val sonBakimTarihi: Long = System.currentTimeMillis(),
 
     @ColumnInfo(name = "senkronize_edildi_mi")
-    val senkronizeEdildiMi: Boolean = false
+    val senkronizeEdildiMi: Boolean = false,
+
+    @ColumnInfo(name = "sira_no")
+    val siraNo: Int = 0
 ) {
     /**
-     * Son bakımdan bu yana 14 günden fazla geçtiyse bakım gecikmiş sayılır.
+     * Son bakımdan bu yana belirlenen gün sayısından (varsayılan 14 gün) fazla geçtiyse bakım gecikmiş sayılır.
      */
-    fun bakimGeciktiMi(simdiMillis: Long = System.currentTimeMillis()): Boolean {
-        val ondortGunMillis = 14L * 24L * 60L * 60L * 1000L
-        return (simdiMillis - sonBakimTarihi) > ondortGunMillis
+    fun bakimGeciktiMi(
+        bakimAraligiGun: Int = 14,
+        simdiMillis: Long = System.currentTimeMillis()
+    ): Boolean {
+        val esikMillis = bakimAraligiGun.coerceAtLeast(1).toLong() * 24L * 60L * 60L * 1000L
+        return (simdiMillis - sonBakimTarihi) > esikMillis
     }
 }

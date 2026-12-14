@@ -15,7 +15,6 @@ data class CloudPullData(
 
 /**
  * Bulut servisleri (Firebase Auth + Cloud Firestore) için soyut arayüz.
- * Repository katmanı bulut bağlantısını bu sözleşme üzerinden yönetir.
  */
 interface CloudSyncService {
     val isConfigured: Boolean
@@ -23,6 +22,7 @@ interface CloudSyncService {
 
     suspend fun signUp(email: String, password: String): Result<CloudAuthUser>
     suspend fun signIn(email: String, password: String): Result<CloudAuthUser>
+    suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     fun signOut()
 
     suspend fun upsertUserProfile(userId: String, email: String?, lastSyncMillis: Long?): Result<Unit>

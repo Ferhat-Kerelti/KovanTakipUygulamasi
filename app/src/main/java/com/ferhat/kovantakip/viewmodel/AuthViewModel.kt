@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 
 sealed class AuthEvent {
     data object Success : AuthEvent()
+    data class PasswordResetSent(val message: String) : AuthEvent()
     data class Error(val message: String) : AuthEvent()
 }
 
@@ -46,6 +47,24 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             result.fold(
                 onSuccess = { _authEvent.value = AuthEvent.Success },
                 onFailure = { _authEvent.value = AuthEvent.Error(it.message ?: "Kayıt başarısız.") }
+            )
+        }
+    }
+
+    fun sifreSifirla(email: String) {
+        _isLoading.value = true
+        viewModelScope.launch {
+            val result = repository.sifreSifirlamaGonder(email)
+            _isLoading.value = false
+            result.fold(
+                onSuccess = {
+                    _authEvent.value = AuthEvent.PasswordResetSent(
+                        "Şifre sıfırlama bağlantısı ${email.trim()} adresine gönderildi. Gelen kutunuzu (ve spam klasörünü) kontrol edin."
+                    )
+                },
+                onFailure = {
+                    _authEvent.value = AuthEvent.Error(it.message ?: "Şifre sıfırlama bağlantısı gönderilemedi.")
+                }
             )
         }
     }

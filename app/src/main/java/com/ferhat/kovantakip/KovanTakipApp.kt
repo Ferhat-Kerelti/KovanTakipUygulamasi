@@ -46,7 +46,11 @@ class KovanTakipApp : Application() {
             context = this,
             scope = appScope,
             onInternetRestored = {
-                if (repository.isLoggedIn() && !repository.isGuest() && repository.isCloudConfigured()) {
+                if (repository.otomatikYedeklemeAcik &&
+                    repository.isLoggedIn() &&
+                    !repository.isGuest() &&
+                    repository.isCloudConfigured()
+                ) {
                     repository.bulutaYedekle()
                 }
             }

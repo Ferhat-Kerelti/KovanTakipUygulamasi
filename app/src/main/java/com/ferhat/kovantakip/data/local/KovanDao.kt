@@ -12,8 +12,11 @@ import com.ferhat.kovantakip.model.KovanEntity
 @Dao
 interface KovanDao {
 
-    @Query("SELECT * FROM kovanlar WHERE user_id = :userId ORDER BY son_bakim_tarihi DESC")
+    @Query("SELECT * FROM kovanlar WHERE user_id = :userId ORDER BY sira_no ASC, son_bakim_tarihi DESC")
     fun kullaniciKovanlariniIzle(userId: String): LiveData<List<KovanEntity>>
+
+    @Query("SELECT * FROM kovanlar WHERE user_id = :userId ORDER BY sira_no ASC, son_bakim_tarihi DESC")
+    suspend fun kullaniciKovanlariniGetir(userId: String): List<KovanEntity>
 
     @Query("SELECT * FROM kovanlar WHERE kovan_id = :kovanId LIMIT 1")
     fun kovanIzle(kovanId: String): LiveData<KovanEntity?>
@@ -23,6 +26,9 @@ interface KovanDao {
 
     @Query("SELECT COUNT(*) FROM kovanlar WHERE user_id = :userId")
     suspend fun kovanSayisi(userId: String): Int
+
+    @Query("SELECT COALESCE(MAX(sira_no), -1) FROM kovanlar WHERE user_id = :userId")
+    suspend fun enYuksekSiraNo(userId: String): Int
 
     @Query("SELECT kovan_no_adi FROM kovanlar WHERE user_id = :userId")
     suspend fun kovanAdlariniGetir(userId: String): List<String>
@@ -47,6 +53,9 @@ interface KovanDao {
 
     @Query("UPDATE kovanlar SET senkronize_edildi_mi = 1 WHERE kovan_id IN (:kovanIds)")
     suspend fun senkronizeIsaretle(kovanIds: List<String>)
+
+    @Query("UPDATE kovanlar SET sira_no = :siraNo WHERE kovan_id = :kovanId")
+    suspend fun siraGuncelle(kovanId: String, siraNo: Int)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun ekle(kovan: KovanEntity)

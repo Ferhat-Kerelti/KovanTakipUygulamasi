@@ -34,15 +34,36 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
     private val _hataMesaji = MutableLiveData<String?>()
     val hataMesaji: LiveData<String?> = _hataMesaji
 
+    private val _sonSenkronizasyon = MutableLiveData<Long?>()
+    val sonSenkronizasyon: LiveData<Long?> = _sonSenkronizasyon
+
     fun isGuest(): Boolean = repository.isGuest()
     fun currentEmail(): String? = repository.currentEmail()
     fun isFirebaseConfigured(): Boolean = repository.isCloudConfigured()
+
+    var bakimAraligiGun: Int
+        get() = repository.bakimAraligiGun
+        set(value) { repository.bakimAraligiGun = value }
+
+    var varsayilanMaksCerceve: Int
+        get() = repository.varsayilanMaksCerceve
+        set(value) { repository.varsayilanMaksCerceve = value }
+
+    var otomatikYedeklemeAcik: Boolean
+        get() = repository.otomatikYedeklemeAcik
+        set(value) { repository.otomatikYedeklemeAcik = value }
 
     fun kovanIzle(kovanId: String): LiveData<KovanEntity?> = repository.kovanIzle(kovanId)
 
     fun kovanYukle(kovanId: String) {
         viewModelScope.launch {
             _seciliKovan.value = repository.kovanGetir(kovanId)
+        }
+    }
+
+    fun profilBilgisiniYukle() {
+        viewModelScope.launch {
+            _sonSenkronizasyon.value = repository.aktifKullaniciGetir()?.sonSenkronizasyon
         }
     }
 
@@ -56,14 +77,23 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         kovanNoAdi: String,
         cerceveSayisi: Int,
         maksCerceve: Int,
-        anaAriVarMi: Boolean
+        anaAriVarMi: Boolean,
+        hastalikVarMi: Boolean = false,
+        ogulVarMi: Boolean = false
     ) {
         viewModelScope.launch {
             if (repository.ayniAdlaKovanVarMi(kovanNoAdi)) {
                 _hataMesaji.value = "Bu isimde bir kovan zaten var. Lütfen farklı bir kovan adı girin."
                 return@launch
             }
-            repository.kovanOlustur(kovanNoAdi, cerceveSayisi, maksCerceve, anaAriVarMi)
+            repository.kovanOlustur(
+                kovanNoAdi = kovanNoAdi,
+                cerceveSayisi = cerceveSayisi,
+                maksCerceve = maksCerceve,
+                anaAriVarMi = anaAriVarMi,
+                hastalikVarMi = hastalikVarMi,
+                ogulVarMi = ogulVarMi
+            )
             _islemTamamlandi.value = true
         }
     }
@@ -79,8 +109,10 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun clearHataMesaji() {
-        _hataMesaji.value = null
+    fun kovanSiralamasiniKaydet(siraliKovanlar: List<KovanEntity>) {
+        viewModelScope.launch {
+            repository.kovanSiralamasiniKaydet(siraliKovanlar)
+        }
     }
 
     fun kovanSil(kovan: KovanEntity, onDone: () -> Unit) {
@@ -97,11 +129,35 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
             val result = repository.bulutaYedekle()
             _isSyncing.value = false
             _syncMessage.value = result.message
+            _sonSenkronizasyon.value = repository.aktifKullaniciGetir()?.sonSenkronizasyon
+        }
+    }
+
+    fun sifreSifirlamaGonder() {
+        val email = currentEmail()
+        if (email.isNullOrBlank()) {
+            _syncMessage.value = "Misafir modunda şifre sıfırlama kullanılamaz."
+            return
+        }
+        viewModelScope.launch {
+            val result = repository.sifreSifirlamaGonder(email)
+            result.fold(
+                onSuccess = {
+                    _syncMessage.value = "Şifre sıfırlama bağlantısı $email adresine gönderildi."
+                },
+                onFailure = {
+                    _syncMessage.value = it.message ?: "Şifre sıfırlama gönderilemedi."
+                }
+            )
         }
     }
 
     fun clearSyncMessage() {
         _syncMessage.value = null
+    }
+
+    fun clearHataMesaji() {
+        _hataMesaji.value = null
     }
 
     fun cikisYap() {

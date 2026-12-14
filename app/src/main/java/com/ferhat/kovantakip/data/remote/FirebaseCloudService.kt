@@ -71,6 +71,21 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
         }
     }
 
+    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+        if (!isConfigured) {
+            return Result.failure(IllegalStateException("Firebase yapılandırması (google-services.json) eksik."))
+        }
+        if (!isNetworkAvailable) {
+            return Result.failure(IllegalStateException("Şifre sıfırlama bağlantısı göndermek için internet bağlantısı gereklidir."))
+        }
+        return try {
+            auth().sendPasswordResetEmail(email).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(turkishAuthError(e)))
+        }
+    }
+
     override fun signOut() {
         if (isConfigured) {
             try {
@@ -136,7 +151,8 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     "ana_ari_var_mi" to kovan.anaAriVarMi,
                     "hastalik_var_mi" to kovan.hastalikVarMi,
                     "son_ogul_tarihi" to kovan.sonOgulTarihi,
-                    "son_bakim_tarihi" to kovan.sonBakimTarihi
+                    "son_bakim_tarihi" to kovan.sonBakimTarihi,
+                    "sira_no" to kovan.siraNo
                 )
                 batch.set(docRef, map, SetOptions.merge())
             }
@@ -241,7 +257,8 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     hastalikVarMi = doc.getBoolean("hastalik_var_mi") ?: false,
                     sonOgulTarihi = doc.getLong("son_ogul_tarihi"),
                     sonBakimTarihi = doc.getLong("son_bakim_tarihi") ?: System.currentTimeMillis(),
-                    senkronizeEdildiMi = true
+                    senkronizeEdildiMi = true,
+                    siraNo = (doc.getLong("sira_no") ?: 0L).toInt()
                 )
                 kovanList.add(kovan)
 

@@ -5,8 +5,7 @@ import android.content.SharedPreferences
 import java.security.MessageDigest
 
 /**
- * Cihaz içi tek seferlik oturum ve misafir modu yöneticisi.
- * Arazide internet yokken tekrar giriş istemeden aktif user_id bilgisini korur.
+ * Cihaz içi tek seferlik oturum, misafir modu ve kullanıcı arılık tercihleri yöneticisi.
  */
 class SessionManager(context: Context) {
 
@@ -24,6 +23,19 @@ class SessionManager(context: Context) {
 
     val isGuest: Boolean
         get() = prefs.getBoolean(KEY_IS_GUEST, false)
+
+    // Kullanıcı arılık ayarları (Profil ekranından yönetilir)
+    var bakimAraligiGun: Int
+        get() = prefs.getInt(KEY_BAKIM_ARALIGI_GUN, 14)
+        set(value) = prefs.edit().putInt(KEY_BAKIM_ARALIGI_GUN, value.coerceIn(1, 90)).apply()
+
+    var varsayilanMaksCerceve: Int
+        get() = prefs.getInt(KEY_VARSAYILAN_MAKS_CERCEVE, 10)
+        set(value) = prefs.edit().putInt(KEY_VARSAYILAN_MAKS_CERCEVE, value.coerceIn(4, 20)).apply()
+
+    var otomatikYedeklemeAcik: Boolean
+        get() = prefs.getBoolean(KEY_OTOMATIK_YEDEKLEME, true)
+        set(value) = prefs.edit().putBoolean(KEY_OTOMATIK_YEDEKLEME, value).apply()
 
     fun saveGuestSession() {
         prefs.edit()
@@ -84,6 +96,9 @@ class SessionManager(context: Context) {
         private const val KEY_USER_ID = "user_id"
         private const val KEY_EMAIL = "email"
         private const val KEY_IS_GUEST = "is_guest"
+        private const val KEY_BAKIM_ARALIGI_GUN = "pref_bakim_araligi_gun"
+        private const val KEY_VARSAYILAN_MAKS_CERCEVE = "pref_varsayilan_maks_cerceve"
+        private const val KEY_OTOMATIK_YEDEKLEME = "pref_otomatik_yedekleme"
         private const val CRED_PASS_PREFIX = "local_pass_"
         private const val CRED_UID_PREFIX = "local_uid_"
     }
