@@ -39,10 +39,10 @@ class BakimAdapter(
             binding.tvTarih.text = DateFormatUtil.formatDateTime(kayit.bakimTarihi)
             binding.tvCerceve.text = "${kayit.cerceveSayisi} Çerçeve"
 
-            val anaStr = if (kayit.anaAriDurumu) "Var" else "Yok"
+            val kraliceStr = if (kayit.anaAriDurumu) "Var" else "Yok"
             val hastalikStr = if (kayit.hastalikDurumu) "Var" else "Yok"
             val ogulStr = if (kayit.ogulDurumu) "Var" else "Yok"
-            binding.tvOzet.text = "Ana Arı: $anaStr • Hastalık: $hastalikStr • Oğul: $ogulStr"
+            binding.tvOzet.text = "Kraliçe Arı: $kraliceStr • Hastalık: $hastalikStr • Oğul: $ogulStr"
 
             val anaYok = !kayit.anaAriDurumu
             val hastalik = kayit.hastalikDurumu

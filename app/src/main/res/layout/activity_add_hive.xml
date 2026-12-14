@@ -96,7 +96,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Başlangıç Çerçeve Sayısı -->
+            <!-- Çerçeve Sayısı ve Kapasite -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -116,7 +116,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Başlangıç Çerçeve Sayısı"
+                        android:text="Arılı Çerçeve Sayısı"
                         android:textColor="@color/text_dark"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -214,7 +214,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Ana Arı Durumu -->
+            <!-- Kraliçe Arı Durumu -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -234,7 +234,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ana Arı Durumu"
+                        android:text="Kraliçe Arı Durumu"
                         android:textColor="@color/text_dark"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -248,7 +248,7 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnAnaAriVar"
                             android:layout_width="0dp"
-                            android:layout_height="62dp"
+                            android:layout_height="60dp"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:text="VAR"
@@ -260,7 +260,123 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnAnaAriYok"
                             android:layout_width="0dp"
-                            android:layout_height="62dp"
+                            android:layout_height="60dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:text="YOK"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="14dp"
+                            app:strokeWidth="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Hastalık / Zararlı Durumu -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Hastalık / Zararlı Durumu"
+                        android:textColor="@color/text_dark"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHastalikVar"
+                            android:layout_width="0dp"
+                            android:layout_height="60dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:text="VAR"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="14dp"
+                            app:strokeWidth="2dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHastalikYok"
+                            android:layout_width="0dp"
+                            android:layout_height="60dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:text="YOK"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="14dp"
+                            app:strokeWidth="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Oğul Durumu -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Oğul Durumu / Memesi"
+                        android:textColor="@color/text_dark"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOgulVar"
+                            android:layout_width="0dp"
+                            android:layout_height="60dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:text="VAR"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="14dp"
+                            app:strokeWidth="2dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOgulYok"
+                            android:layout_width="0dp"
+                            android:layout_height="60dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:text="YOK"

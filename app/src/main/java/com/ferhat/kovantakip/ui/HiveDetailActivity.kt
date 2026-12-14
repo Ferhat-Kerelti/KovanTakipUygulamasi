@@ -127,10 +127,11 @@ class HiveDetailActivity : AppCompatActivity() {
         binding.tvSonBakimDeger.text = "$sonBakimStr ($gunOnce)"
 
         // Uyarı şeridi
+        val bakimGun = viewModel.bakimAraligiGun
         val uyarilar = mutableListOf<String>()
         if (kovan.hastalikVarMi) uyarilar.add("Hastalık tespit edildi")
-        if (!kovan.anaAriVarMi) uyarilar.add("Ana arı yok")
-        if (kovan.bakimGeciktiMi()) uyarilar.add("Bakım gecikti (14+ gün)")
+        if (!kovan.anaAriVarMi) uyarilar.add("Kraliçe arı yok")
+        if (kovan.bakimGeciktiMi(bakimGun)) uyarilar.add("Bakım gecikti ($bakimGun+ gün)")
 
         if (uyarilar.isNotEmpty()) {
             binding.tvAlertBanner.text = "Uyarı: ${uyarilar.joinToString(" • ")}"

@@ -16,8 +16,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
-            android:paddingTop="20dp"
-            android:paddingBottom="12dp">
+            android:paddingTop="18dp"
+            android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -47,7 +47,7 @@
                     style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:contentDescription="Hesap ve Oturum"
+                    android:contentDescription="Profil ve Ayarlar"
                     app:backgroundTint="@color/amber_light"
                     app:icon="@drawable/ic_account"
                     app:iconTint="@color/text_dark" />
@@ -97,23 +97,26 @@
                     app:iconTint="@color/amber_primary_dark" />
             </LinearLayout>
 
-            <!-- Özet Bilgi Şeridi -->
+            <!-- Tıklanabilir Özet / Filtre Kartları -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardTotal"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardBackgroundColor="@color/surface_white"
                     app:cardCornerRadius="14dp"
                     app:cardElevation="1dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    app:strokeColor="@color/amber_primary"
+                    app:strokeWidth="2dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -124,7 +127,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Toplam Kovan"
+                            android:text="Toplam Kovan (Tümü)"
                             android:textColor="@color/text_muted"
                             android:textSize="12sp" />
 
@@ -141,15 +144,18 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardAlert"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardBackgroundColor="@color/surface_white"
                     app:cardCornerRadius="14dp"
                     app:cardElevation="1dp"
                     app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    app:strokeWidth="1.5dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -158,9 +164,10 @@
                         android:padding="12dp">
 
                         <TextView
+                            android:id="@+id/tvAlertCardLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Uyarı Olan"
+                            android:text="Uyarı Olan (Filtrele)"
                             android:textColor="@color/text_muted"
                             android:textSize="12sp" />
 
@@ -176,9 +183,47 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
+
+            <!-- Kovan Arama Çubuğu -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilSearch"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Kovan ara (örn: Kovan #10)"
+                app:boxBackgroundColor="@color/surface_white"
+                app:boxCornerRadiusBottomEnd="14dp"
+                app:boxCornerRadiusBottomStart="14dp"
+                app:boxCornerRadiusTopEnd="14dp"
+                app:boxCornerRadiusTopStart="14dp"
+                app:boxStrokeColor="@color/amber_primary"
+                app:endIconMode="clear_text"
+                app:startIconDrawable="@drawable/ic_search"
+                app:startIconTint="@color/text_muted">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingVertical="10dp"
+                    android:textSize="15sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:id="@+id/tvListHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Sıralamak için kovana basılı tutup yukarı/aşağı sürükleyin."
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Boş Liste Durumu -->
+        <!-- Boş Liste / Filtre Sonucu Yok Durumu -->
         <LinearLayout
             android:id="@+id/layoutEmpty"
             android:layout_width="match_parent"
@@ -190,22 +235,24 @@
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="84dp"
-                android:layout_height="84dp"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
                 android:alpha="0.55"
                 android:contentDescription="Boş kovan listesi"
                 android:src="@drawable/ic_honeycomb" />
 
             <TextView
+                android:id="@+id/tvEmptyTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
                 android:text="Henüz Kovan Eklenmedi"
                 android:textColor="@color/text_dark"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvEmptySubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -223,7 +270,7 @@
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingHorizontal="16dp"
-            android:paddingTop="4dp"
+            android:paddingTop="2dp"
             android:paddingBottom="104dp" />
 
     </LinearLayout>

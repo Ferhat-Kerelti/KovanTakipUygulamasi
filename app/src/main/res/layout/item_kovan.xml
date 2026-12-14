@@ -17,13 +17,21 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ivDragHandle"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="Sıralamak için basılı tutup sürükleyin"
+                android:src="@drawable/ic_drag" />
 
             <TextView
                 android:id="@+id/tvKovanAdi"
@@ -52,7 +60,8 @@
             android:id="@+id/tvSonBakim"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="5dp"
             android:text="Son Bakım: 01.12.2026 (Bugün)"
             android:textColor="@color/text_muted"
             android:textSize="14sp" />
@@ -61,7 +70,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <TextView
@@ -72,7 +82,7 @@
                 android:background="@drawable/bg_badge_ok"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="5dp"
-                android:text="Sağlıklı • Ana Var"
+                android:text="Sağlıklı • Kraliçe Var"
                 android:textColor="@color/status_ok"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -100,7 +110,7 @@
                 android:background="@drawable/bg_badge_danger"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="5dp"
-                android:text="Ana Yok"
+                android:text="Kraliçe Yok"
                 android:textColor="@color/status_danger"
                 android:textSize="12sp"
                 android:textStyle="bold"

@@ -7,18 +7,27 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.databinding.ActivityHomeBinding
+import com.ferhat.kovantakip.model.KovanEntity
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityHomeBinding
     private val viewModel: KovanViewModel by viewModels()
     private lateinit var adapter: KovanAdapter
-    private var sonBekleyenSayi = 0
+
+    private var tumKovanlar: List<KovanEntity> = emptyList()
+    private var aramaMetni: String = ""
+    private var sadeceUyarilar: Boolean = false
+    private var sonBekleyenSayi: Int = 0
+    private var suruklemeAktif: Boolean = false
+    private var siraDegisti: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +38,13 @@ class HomeActivity : AppCompatActivity() {
         setupRecyclerView()
         setupListeners()
         observeData()
+        renderFilterCards()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        adapter.bakimAraligiGun = viewModel.bakimAraligiGun
+        applyFilterAndRender()
     }
 
     private fun setupRecyclerView() {
@@ -38,8 +54,63 @@ class HomeActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }
+        adapter.bakimAraligiGun = viewModel.bakimAraligiGun
         binding.rvKovanlar.layoutManager = LinearLayoutManager(this)
         binding.rvKovanlar.adapter = adapter
+
+        val touchCallback = object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+            0
+        ) {
+            override fun isLongPressDragEnabled(): Boolean {
+                return !sadeceUyarilar && aramaMetni.isBlank()
+            }
+
+            override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+                super.onSelectedChanged(viewHolder, actionState)
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    suruklemeAktif = true
+                    siraDegisti = false
+                    viewHolder.itemView.alpha = 0.90f
+                    viewHolder.itemView.scaleX = 1.02f
+                    viewHolder.itemView.scaleY = 1.02f
+                }
+            }
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from != RecyclerView.NO_POSITION && to != RecyclerView.NO_POSITION) {
+                    siraDegisti = true
+                    return adapter.moveItem(from, to)
+                }
+                return false
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                // Kaydırarak silme kapalı (yanlışlıkla silmeyi önlemek için)
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                viewHolder.itemView.alpha = 1.0f
+                viewHolder.itemView.scaleX = 1.0f
+                viewHolder.itemView.scaleY = 1.0f
+                suruklemeAktif = false
+                if (siraDegisti) {
+                    siraDegisti = false
+                    val yeniSira = adapter.currentItems()
+                    tumKovanlar = yeniSira
+                    viewModel.kovanSiralamasiniKaydet(yeniSira)
+                }
+            }
+        }
+
+        ItemTouchHelper(touchCallback).attachToRecyclerView(binding.rvKovanlar)
     }
 
     private fun setupListeners() {
@@ -48,26 +119,39 @@ class HomeActivity : AppCompatActivity() {
         }
 
         binding.btnAccount.setOnClickListener {
-            showAccountDialog()
+            startActivity(Intent(this, ProfileActivity::class.java))
         }
 
         binding.btnSyncNow.setOnClickListener {
             viewModel.bulutaYedekle()
         }
+
+        binding.cardTotal.setOnClickListener {
+            if (sadeceUyarilar) {
+                sadeceUyarilar = false
+                renderFilterCards()
+                applyFilterAndRender()
+            }
+        }
+
+        binding.cardAlert.setOnClickListener {
+            sadeceUyarilar = !sadeceUyarilar
+            renderFilterCards()
+            applyFilterAndRender()
+        }
+
+        binding.etSearch.doAfterTextChanged { text ->
+            aramaMetni = text?.toString()?.trim().orEmpty()
+            applyFilterAndRender()
+        }
     }
 
     private fun observeData() {
         viewModel.kovanlar.observe(this) { kovanList ->
-            adapter.submitList(kovanList)
-            val isEmpty = kovanList.isEmpty()
-            binding.layoutEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
-            binding.rvKovanlar.visibility = if (isEmpty) View.GONE else View.VISIBLE
-
-            binding.tvTotalCount.text = kovanList.size.toString()
-            val alertCount = kovanList.count {
-                it.bakimGeciktiMi() || !it.anaAriVarMi || it.hastalikVarMi
+            tumKovanlar = kovanList
+            if (!suruklemeAktif) {
+                applyFilterAndRender()
             }
-            binding.tvAlertCount.text = alertCount.toString()
         }
 
         viewModel.bekleyenYedekSayisi.observe(this) { pendingCount ->
@@ -85,6 +169,89 @@ class HomeActivity : AppCompatActivity() {
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                 viewModel.clearSyncMessage()
             }
+        }
+    }
+
+    private fun applyFilterAndRender() {
+        val bakimGun = viewModel.bakimAraligiGun
+        adapter.bakimAraligiGun = bakimGun
+
+        binding.tvTotalCount.text = tumKovanlar.size.toString()
+        val uyariSayisi = tumKovanlar.count {
+            it.bakimGeciktiMi(bakimGun) || !it.anaAriVarMi || it.hastalikVarMi
+        }
+        binding.tvAlertCount.text = uyariSayisi.toString()
+
+        val filtreAktif = sadeceUyarilar || aramaMetni.isNotBlank()
+        adapter.dragEnabled = !filtreAktif
+
+        val filtrelenmis = tumKovanlar.filter { kovan ->
+            val aramaUygun = aramaMetni.isBlank() ||
+                kovan.kovanNoAdi.contains(aramaMetni, ignoreCase = true)
+            val uyariUygun = !sadeceUyarilar ||
+                kovan.bakimGeciktiMi(bakimGun) || !kovan.anaAriVarMi || kovan.hastalikVarMi
+            aramaUygun && uyariUygun
+        }
+
+        adapter.submitList(filtrelenmis)
+
+        binding.tvListHint.text = when {
+            sadeceUyarilar && aramaMetni.isNotBlank() ->
+                "Filtre: Uyarı Olanlar + \"$aramaMetni\" (${filtrelenmis.size} kovan)"
+            sadeceUyarilar ->
+                "Filtre: Sadece Uyarı Olan Kovanlar (${filtrelenmis.size}) • Tümünü görmek için Toplam Kovan'a dokunun"
+            aramaMetni.isNotBlank() ->
+                "Arama sonucu: ${filtrelenmis.size} kovan bulundu"
+            tumKovanlar.size > 1 ->
+                "Sıralamak için bir kovana basılı tutup yukarı veya aşağı sürükleyin."
+            else -> ""
+        }
+        binding.tvListHint.visibility = if (binding.tvListHint.text.isNullOrBlank()) View.GONE else View.VISIBLE
+
+        val isEmpty = filtrelenmis.isEmpty()
+        binding.layoutEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.rvKovanlar.visibility = if (isEmpty) View.GONE else View.VISIBLE
+
+        if (isEmpty) {
+            if (tumKovanlar.isEmpty()) {
+                binding.tvEmptyTitle.text = "Henüz Kovan Eklenmedi"
+                binding.tvEmptySubtitle.text = "Sağ alttaki büyük + butonuna basarak ilk kovanınızı internetsiz olarak kaydedebilirsiniz."
+            } else if (sadeceUyarilar) {
+                binding.tvEmptyTitle.text = "Uyarı Olan Kovan Yok"
+                binding.tvEmptySubtitle.text = "Tüm kovanlarınız sağlıklı görünüyor. Tüm listeye dönmek için Toplam Kovan kartına dokunun."
+            } else {
+                binding.tvEmptyTitle.text = "Sonuç Bulunamadı"
+                binding.tvEmptySubtitle.text = "\"$aramaMetni\" ile eşleşen kovan bulunamadı."
+            }
+        }
+    }
+
+    private fun renderFilterCards() {
+        val amber = ContextCompat.getColor(this, R.color.amber_primary)
+        val danger = ContextCompat.getColor(this, R.color.status_danger)
+        val dangerBg = ContextCompat.getColor(this, R.color.status_danger_bg)
+        val cardStroke = ContextCompat.getColor(this, R.color.card_stroke)
+        val white = ContextCompat.getColor(this, R.color.surface_white)
+        val density = resources.displayMetrics.density
+
+        if (sadeceUyarilar) {
+            binding.cardAlert.strokeColor = danger
+            binding.cardAlert.strokeWidth = (2 * density).toInt()
+            binding.cardAlert.setCardBackgroundColor(dangerBg)
+            binding.tvAlertCardLabel.text = "Uyarı Olan • AKTİF"
+
+            binding.cardTotal.strokeColor = cardStroke
+            binding.cardTotal.strokeWidth = (1.5f * density).toInt()
+            binding.cardTotal.setCardBackgroundColor(white)
+        } else {
+            binding.cardTotal.strokeColor = amber
+            binding.cardTotal.strokeWidth = (2 * density).toInt()
+            binding.cardTotal.setCardBackgroundColor(white)
+
+            binding.cardAlert.strokeColor = cardStroke
+            binding.cardAlert.strokeWidth = (1.5f * density).toInt()
+            binding.cardAlert.setCardBackgroundColor(white)
+            binding.tvAlertCardLabel.text = "Uyarı Olan (Filtrele)"
         }
     }
 
@@ -119,40 +286,5 @@ class HomeActivity : AppCompatActivity() {
                 binding.tvSyncStatus.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
             }
         }
-    }
-
-    private fun showAccountDialog() {
-        val firebaseDurum = if (viewModel.isFirebaseConfigured()) {
-            "Aktif (Firebase Auth + Cloud Firestore)"
-        } else {
-            "Bekliyor (app/google-services.json eklenmedi)"
-        }
-
-        val mesaj = if (viewModel.isGuest()) {
-            "Mod: Misafir / Offline Modu\nVeriler yalnızca bu cihazdaki yerel Room veritabanında saklanır; buluta gönderilmez."
-        } else {
-            "Hesap: ${viewModel.currentEmail() ?: "Kayıtlı Arıcı"}\nBulut Durumu: $firebaseDurum\nYedek bekleyen kayıt: $sonBekleyenSayi"
-        }
-
-        val builder = MaterialAlertDialogBuilder(this)
-            .setTitle("Oturum ve Yedekleme")
-            .setMessage(mesaj)
-            .setPositiveButton("Kapat", null)
-            .setNegativeButton("Çıkış Yap") { _, _ ->
-                viewModel.cikisYap()
-                val intent = Intent(this, AuthActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
-                finish()
-            }
-
-        if (!viewModel.isGuest()) {
-            builder.setNeutralButton("Buluta Yedekle") { _, _ ->
-                viewModel.bulutaYedekle()
-            }
-        }
-
-        builder.show()
     }
 }

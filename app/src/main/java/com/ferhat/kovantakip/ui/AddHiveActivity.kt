@@ -10,6 +10,7 @@ import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.databinding.ActivityAddHiveBinding
 import com.ferhat.kovantakip.model.KovanEntity
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
+import com.google.android.material.button.MaterialButton
 
 class AddHiveActivity : AppCompatActivity() {
 
@@ -21,7 +22,9 @@ class AddHiveActivity : AppCompatActivity() {
 
     private var cerceveSayisi = 8
     private var maksCerceve = 10
-    private var anaAriVarMi = true
+    private var kraliceAriVarMi = true
+    private var hastalikVarMi = false
+    private var ogulVarMi = false
     private var formDurumuYuklendi = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,8 +38,13 @@ class AddHiveActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             cerceveSayisi = savedInstanceState.getInt(STATE_CERCEVE, 8)
             maksCerceve = savedInstanceState.getInt(STATE_MAKS_CERCEVE, 10)
-            anaAriVarMi = savedInstanceState.getBoolean(STATE_ANA_ARI, true)
+            kraliceAriVarMi = savedInstanceState.getBoolean(STATE_KRALICE_ARI, true)
+            hastalikVarMi = savedInstanceState.getBoolean(STATE_HASTALIK, false)
+            ogulVarMi = savedInstanceState.getBoolean(STATE_OGUL, false)
             formDurumuYuklendi = savedInstanceState.getBoolean(STATE_FORM_YUKLENDI, true)
+        } else if (editKovanId == null) {
+            maksCerceve = viewModel.varsayilanMaksCerceve
+            cerceveSayisi = minOf(8, maksCerceve)
         }
 
         if (editKovanId != null) {
@@ -50,14 +58,16 @@ class AddHiveActivity : AppCompatActivity() {
         setupListeners()
         observeData()
         renderCounters()
-        renderAnaAriButtons()
+        renderAllToggles()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_CERCEVE, cerceveSayisi)
         outState.putInt(STATE_MAKS_CERCEVE, maksCerceve)
-        outState.putBoolean(STATE_ANA_ARI, anaAriVarMi)
+        outState.putBoolean(STATE_KRALICE_ARI, kraliceAriVarMi)
+        outState.putBoolean(STATE_HASTALIK, hastalikVarMi)
+        outState.putBoolean(STATE_OGUL, ogulVarMi)
         outState.putBoolean(STATE_FORM_YUKLENDI, true)
     }
 
@@ -97,13 +107,30 @@ class AddHiveActivity : AppCompatActivity() {
         }
 
         binding.btnAnaAriVar.setOnClickListener {
-            anaAriVarMi = true
-            renderAnaAriButtons()
+            kraliceAriVarMi = true
+            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, true, R.color.status_ok, R.color.status_danger)
+        }
+        binding.btnAnaAriYok.setOnClickListener {
+            kraliceAriVarMi = false
+            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, false, R.color.status_ok, R.color.status_danger)
         }
 
-        binding.btnAnaAriYok.setOnClickListener {
-            anaAriVarMi = false
-            renderAnaAriButtons()
+        binding.btnHastalikVar.setOnClickListener {
+            hastalikVarMi = true
+            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, true, R.color.status_danger, R.color.status_ok)
+        }
+        binding.btnHastalikYok.setOnClickListener {
+            hastalikVarMi = false
+            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, false, R.color.status_danger, R.color.status_ok)
+        }
+
+        binding.btnOgulVar.setOnClickListener {
+            ogulVarMi = true
+            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, true, R.color.status_warn, R.color.status_ok)
+        }
+        binding.btnOgulYok.setOnClickListener {
+            ogulVarMi = false
+            renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, false, R.color.status_warn, R.color.status_ok)
         }
 
         binding.btnOlustur.setOnClickListener {
@@ -117,16 +144,30 @@ class AddHiveActivity : AppCompatActivity() {
 
             val mevcut = duzenlenenKovan
             if (mevcut != null) {
+                val guncelOgulTarihi = when {
+                    ogulVarMi && mevcut.sonOgulTarihi != null -> mevcut.sonOgulTarihi
+                    ogulVarMi -> System.currentTimeMillis()
+                    else -> null
+                }
                 viewModel.kovanGuncelle(
                     mevcut.copy(
                         kovanNoAdi = kovanAdi,
                         cerceveSayisi = cerceveSayisi,
                         maksCerceve = maksCerceve,
-                        anaAriVarMi = anaAriVarMi
+                        anaAriVarMi = kraliceAriVarMi,
+                        hastalikVarMi = hastalikVarMi,
+                        sonOgulTarihi = guncelOgulTarihi
                     )
                 )
             } else {
-                viewModel.kovanOlustur(kovanAdi, cerceveSayisi, maksCerceve, anaAriVarMi)
+                viewModel.kovanOlustur(
+                    kovanNoAdi = kovanAdi,
+                    cerceveSayisi = cerceveSayisi,
+                    maksCerceve = maksCerceve,
+                    anaAriVarMi = kraliceAriVarMi,
+                    hastalikVarMi = hastalikVarMi,
+                    ogulVarMi = ogulVarMi
+                )
             }
         }
     }
@@ -147,9 +188,11 @@ class AddHiveActivity : AppCompatActivity() {
                     binding.etKovanAdi.setText(kovan.kovanNoAdi)
                     cerceveSayisi = kovan.cerceveSayisi
                     maksCerceve = kovan.maksCerceve
-                    anaAriVarMi = kovan.anaAriVarMi
+                    kraliceAriVarMi = kovan.anaAriVarMi
+                    hastalikVarMi = kovan.hastalikVarMi
+                    ogulVarMi = kovan.sonOgulTarihi != null
                     renderCounters()
-                    renderAnaAriButtons()
+                    renderAllToggles()
                 }
             }
         }
@@ -176,30 +219,42 @@ class AddHiveActivity : AppCompatActivity() {
         binding.tvMaksCerceve.text = maksCerceve.toString()
     }
 
-    private fun renderAnaAriButtons() {
-        val okBg = ContextCompat.getColor(this, R.color.status_ok)
-        val dangerBg = ContextCompat.getColor(this, R.color.status_danger)
+    private fun renderAllToggles() {
+        renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, kraliceAriVarMi, R.color.status_ok, R.color.status_danger)
+        renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, hastalikVarMi, R.color.status_danger, R.color.status_ok)
+        renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, ogulVarMi, R.color.status_warn, R.color.status_ok)
+    }
+
+    private fun renderTogglePair(
+        btnVar: MaterialButton,
+        btnYok: MaterialButton,
+        isVarSelected: Boolean,
+        varColorRes: Int,
+        yokColorRes: Int
+    ) {
+        val varColor = ContextCompat.getColor(this, varColorRes)
+        val yokColor = ContextCompat.getColor(this, yokColorRes)
         val neutralBg = ContextCompat.getColor(this, R.color.neutral_btn_bg)
         val neutralStroke = ContextCompat.getColor(this, R.color.neutral_btn_stroke)
         val white = ContextCompat.getColor(this, R.color.surface_white)
         val dark = ContextCompat.getColor(this, R.color.text_dark)
 
-        if (anaAriVarMi) {
-            binding.btnAnaAriVar.backgroundTintList = ColorStateList.valueOf(okBg)
-            binding.btnAnaAriVar.setTextColor(white)
-            binding.btnAnaAriVar.strokeColor = ColorStateList.valueOf(okBg)
+        if (isVarSelected) {
+            btnVar.backgroundTintList = ColorStateList.valueOf(varColor)
+            btnVar.setTextColor(white)
+            btnVar.strokeColor = ColorStateList.valueOf(varColor)
 
-            binding.btnAnaAriYok.backgroundTintList = ColorStateList.valueOf(neutralBg)
-            binding.btnAnaAriYok.setTextColor(dark)
-            binding.btnAnaAriYok.strokeColor = ColorStateList.valueOf(neutralStroke)
+            btnYok.backgroundTintList = ColorStateList.valueOf(neutralBg)
+            btnYok.setTextColor(dark)
+            btnYok.strokeColor = ColorStateList.valueOf(neutralStroke)
         } else {
-            binding.btnAnaAriVar.backgroundTintList = ColorStateList.valueOf(neutralBg)
-            binding.btnAnaAriVar.setTextColor(dark)
-            binding.btnAnaAriVar.strokeColor = ColorStateList.valueOf(neutralStroke)
+            btnVar.backgroundTintList = ColorStateList.valueOf(neutralBg)
+            btnVar.setTextColor(dark)
+            btnVar.strokeColor = ColorStateList.valueOf(neutralStroke)
 
-            binding.btnAnaAriYok.backgroundTintList = ColorStateList.valueOf(dangerBg)
-            binding.btnAnaAriYok.setTextColor(white)
-            binding.btnAnaAriYok.strokeColor = ColorStateList.valueOf(dangerBg)
+            btnYok.backgroundTintList = ColorStateList.valueOf(yokColor)
+            btnYok.setTextColor(white)
+            btnYok.strokeColor = ColorStateList.valueOf(yokColor)
         }
     }
 
@@ -207,7 +262,9 @@ class AddHiveActivity : AppCompatActivity() {
         const val EXTRA_EDIT_KOVAN_ID = "extra_edit_kovan_id"
         private const val STATE_CERCEVE = "state_cerceve"
         private const val STATE_MAKS_CERCEVE = "state_maks_cerceve"
-        private const val STATE_ANA_ARI = "state_ana_ari"
+        private const val STATE_KRALICE_ARI = "state_kralice_ari"
+        private const val STATE_HASTALIK = "state_hastalik"
+        private const val STATE_OGUL = "state_ogul"
         private const val STATE_FORM_YUKLENDI = "state_form_yuklendi"
     }
 }
