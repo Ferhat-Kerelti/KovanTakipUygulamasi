@@ -5,7 +5,8 @@ import com.ferhat.kovantakip.model.KovanEntity
 
 data class CloudAuthUser(
     val uid: String,
-    val email: String
+    val email: String,
+    val displayName: String? = null
 )
 
 data class CloudPullData(
@@ -20,8 +21,9 @@ interface CloudSyncService {
     val isConfigured: Boolean
     val isNetworkAvailable: Boolean
 
-    suspend fun signUp(email: String, password: String): Result<CloudAuthUser>
+    suspend fun signUp(email: String, password: String, displayName: String? = null): Result<CloudAuthUser>
     suspend fun signIn(email: String, password: String): Result<CloudAuthUser>
+    suspend fun updateDisplayName(displayName: String): Result<Unit>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     fun signOut()
 

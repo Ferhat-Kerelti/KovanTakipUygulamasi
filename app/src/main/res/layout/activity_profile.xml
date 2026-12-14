@@ -133,18 +133,51 @@
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvAccountTitle"
+                    <LinearLayout
+                        android:id="@+id/layoutAccountName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Ad Soyad Düzenle"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp">
+
+                        <TextView
+                            android:id="@+id/tvAccountTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="Arıcı Hesabı"
+                            android:textColor="@color/text_dark"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:layout_marginStart="6dp"
+                            android:contentDescription="İsmi Düzenle"
+                            android:src="@drawable/ic_edit"
+                            app:tint="@color/amber_primary_dark" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvAccountEmail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="1"
-                        android:text="Arıcı Hesabı"
-                        android:textColor="@color/text_dark"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
+                        android:text="ornek@eposta.com"
+                        android:textColor="@color/text_muted"
+                        android:textSize="13sp" />
 
                     <TextView
                         android:id="@+id/tvAccountBadge"

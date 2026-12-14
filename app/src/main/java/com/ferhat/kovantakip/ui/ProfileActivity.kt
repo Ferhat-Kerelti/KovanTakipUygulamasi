@@ -8,8 +8,12 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.Toast
+import java.util.Locale
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -52,15 +56,29 @@ class ProfileActivity : AppCompatActivity() {
 
     private fun renderAccountHeader() {
         val isGuest = viewModel.isGuest()
+        val savedName = viewModel.currentDisplayName()
+        val email = viewModel.currentEmail()
+
         if (isGuest) {
-            binding.tvAccountTitle.text = "Misafir Arıcı"
+            binding.tvAccountTitle.text = savedName?.takeIf { it.isNotBlank() } ?: "Misafir Arıcı"
+            binding.tvAccountEmail.visibility = View.GONE
             binding.tvAccountBadge.text = "Offline • Yalnızca Cihazda"
             binding.tvAccountBadge.setBackgroundResource(R.drawable.bg_pill_offline)
             binding.tvAccountBadge.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
             binding.cardCloudActions.visibility = View.GONE
             binding.tvLastSync.text = "Misafir modunda veriler buluta gönderilmez."
         } else {
-            binding.tvAccountTitle.text = viewModel.currentEmail() ?: "Kayıtlı Arıcı"
+            val displayName = savedName?.takeIf { it.isNotBlank() }
+                ?: formatNameFromEmail(email)
+                ?: "Arıcı"
+            binding.tvAccountTitle.text = displayName
+            if (!email.isNullOrBlank()) {
+                binding.tvAccountEmail.text = email
+                binding.tvAccountEmail.visibility = View.VISIBLE
+            } else {
+                binding.tvAccountEmail.visibility = View.GONE
+            }
+
             if (viewModel.isFirebaseConfigured()) {
                 binding.tvAccountBadge.text = "Firebase Bulut Hesabı"
                 binding.tvAccountBadge.setBackgroundResource(R.drawable.bg_badge_ok)
@@ -72,6 +90,47 @@ class ProfileActivity : AppCompatActivity() {
             }
             binding.cardCloudActions.visibility = View.VISIBLE
         }
+    }
+
+    private fun formatNameFromEmail(email: String?): String? {
+        val local = email?.substringBefore("@")?.trim().orEmpty()
+        if (local.isBlank()) return null
+        val tr = Locale.forLanguageTag("tr-TR")
+        return local.split('.', '_', '-')
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { part ->
+                part.replaceFirstChar { ch ->
+                    if (ch.isLowerCase()) ch.titlecase(tr) else ch.toString()
+                }
+            }
+    }
+
+    private fun showEditNameDialog() {
+        val currentTitle = binding.tvAccountTitle.text?.toString().orEmpty()
+        val input = EditText(this).apply {
+            hint = "Adınız ve Soyadınız"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setText(if (currentTitle == "Misafir Arıcı") "" else currentTitle)
+            setSelection(text.length)
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Ad Soyad Düzenle")
+            .setMessage("Profilinizde görünecek adınızı girin.")
+            .setView(container)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Kaydet") { _, _ ->
+                val yeniAd = input.text?.toString().orEmpty()
+                viewModel.adSoyadGuncelle(yeniAd) {
+                    renderAccountHeader()
+                }
+            }
+            .show()
     }
 
     private fun renderProfilePhoto() {
@@ -153,6 +212,10 @@ class ProfileActivity : AppCompatActivity() {
         val openPhotoActions = View.OnClickListener { onProfilePhotoClicked() }
         binding.layoutAvatarPicker.setOnClickListener(openPhotoActions)
         binding.tvChangePhoto.setOnClickListener(openPhotoActions)
+
+        binding.layoutAccountName.setOnClickListener {
+            showEditNameDialog()
+        }
 
         binding.btnThemeLight.setOnClickListener {
             if (viewModel.koyuTemaAcik) {

@@ -79,6 +79,7 @@ class AuthActivity : AppCompatActivity() {
 
             binding.tvAuthTitle.text = "HESAP OLUŞTUR"
             binding.tvAuthSubtitle.text = "Ücretsiz hesap açın; kovan kayıtlarınız güvenle buluta yedeklensin."
+            binding.tilFullName.visibility = View.VISIBLE
             binding.tilPassword.hint = "Şifre (en az 6 karakter)"
             binding.etPassword.imeOptions = EditorInfo.IME_ACTION_NEXT
             binding.tilConfirmPassword.visibility = View.VISIBLE
@@ -93,6 +94,7 @@ class AuthActivity : AppCompatActivity() {
 
             binding.tvAuthTitle.text = "GİRİŞ YAP"
             binding.tvAuthSubtitle.text = "Şehirde bir kez giriş yapın, arazide tamamen internetsiz çalışın."
+            binding.tilFullName.visibility = View.GONE
             binding.tilPassword.hint = "Şifre"
             binding.etPassword.imeOptions = EditorInfo.IME_ACTION_DONE
             binding.tilConfirmPassword.visibility = View.GONE
@@ -161,13 +163,19 @@ class AuthActivity : AppCompatActivity() {
         val password = binding.etPassword.text?.toString().orEmpty()
 
         if (isRegisterMode) {
+            val fullName = binding.etFullName.text?.toString().orEmpty()
             val confirmPassword = binding.etConfirmPassword.text?.toString().orEmpty()
+            if (fullName.trim().length < 2) {
+                binding.tvError.text = "Lütfen adınızı ve soyadınızı girin."
+                binding.tvError.visibility = View.VISIBLE
+                return
+            }
             if (password != confirmPassword) {
                 binding.tvError.text = "Girilen şifreler birbiriyle eşleşmiyor."
                 binding.tvError.visibility = View.VISIBLE
                 return
             }
-            viewModel.kayitOl(email, password)
+            viewModel.kayitOl(fullName, email, password)
         } else {
             viewModel.girisYap(email, password)
         }

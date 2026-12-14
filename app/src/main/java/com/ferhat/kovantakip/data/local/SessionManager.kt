@@ -66,6 +66,20 @@ class SessionManager(context: Context) {
         editor.apply()
     }
 
+    fun getDisplayName(userId: String): String? =
+        prefs.getString(DISPLAY_NAME_PREFIX + userId, null)
+
+    fun setDisplayName(userId: String, name: String?) {
+        val clean = name?.trim()
+        val editor = prefs.edit()
+        if (clean.isNullOrBlank()) {
+            editor.remove(DISPLAY_NAME_PREFIX + userId)
+        } else {
+            editor.putString(DISPLAY_NAME_PREFIX + userId, clean)
+        }
+        editor.apply()
+    }
+
     fun saveGuestSession() {
         prefs.edit()
             .putBoolean(KEY_IS_LOGGED_IN, true)
@@ -130,6 +144,7 @@ class SessionManager(context: Context) {
         private const val KEY_OTOMATIK_YEDEKLEME = "pref_otomatik_yedekleme"
         private const val KEY_KOYU_TEMA = "pref_koyu_tema"
         private const val PROFILE_PHOTO_PREFIX = "profile_photo_"
+        private const val DISPLAY_NAME_PREFIX = "display_name_"
         private const val CRED_PASS_PREFIX = "local_pass_"
         private const val CRED_UID_PREFIX = "local_uid_"
     }

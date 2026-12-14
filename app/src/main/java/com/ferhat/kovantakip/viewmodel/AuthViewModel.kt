@@ -39,10 +39,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun kayitOl(email: String, password: String) {
+    fun kayitOl(adSoyad: String, email: String, password: String) {
         _isLoading.value = true
         viewModelScope.launch {
-            val result = repository.kayitOl(email, password)
+            val result = repository.kayitOl(adSoyad, email, password)
             _isLoading.value = false
             result.fold(
                 onSuccess = { _authEvent.value = AuthEvent.Success },

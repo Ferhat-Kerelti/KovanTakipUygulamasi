@@ -72,6 +72,21 @@ class KovanRepository(
         sessionManager.setProfilePhotoPath(activeUserId(), path)
     }
 
+    fun currentDisplayName(): String? =
+        sessionManager.getDisplayName(activeUserId())
+
+    suspend fun adSoyadGuncelle(yeniAd: String): Result<Unit> {
+        val clean = yeniAd.trim()
+        if (clean.length < 2) {
+            return Result.failure(IllegalArgumentException("Lütfen en az 2 karakterlik bir isim girin."))
+        }
+        sessionManager.setDisplayName(activeUserId(), clean)
+        if (!isGuest() && cloudSyncService.isConfigured && cloudSyncService.isNetworkAvailable) {
+            cloudSyncService.updateDisplayName(clean)
+        }
+        return Result.success(Unit)
+    }
+
     fun activeUserId(): String =
         sessionManager.currentUserId ?: SessionManager.LOCAL_GUEST_ID
 
@@ -89,8 +104,12 @@ class KovanRepository(
         return Result.success(mevcut ?: guestUser)
     }
 
-    suspend fun kayitOl(email: String, password: String): Result<KullaniciEntity> {
+    suspend fun kayitOl(adSoyad: String, email: String, password: String): Result<KullaniciEntity> {
+        val cleanName = adSoyad.trim()
         val cleanEmail = email.trim().lowercase()
+        if (cleanName.length < 2) {
+            return Result.failure(IllegalArgumentException("Lütfen adınızı ve soyadınızı girin."))
+        }
         if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
             return Result.failure(IllegalArgumentException("Geçerli bir e-posta adresi girin."))
         }
@@ -99,7 +118,7 @@ class KovanRepository(
         }
 
         if (cloudSyncService.isConfigured) {
-            val cloudResult = cloudSyncService.signUp(cleanEmail, password)
+            val cloudResult = cloudSyncService.signUp(cleanEmail, password, cleanName)
             return cloudResult.fold(
                 onSuccess = { authUser ->
                     val kullanici = KullaniciEntity(
@@ -110,6 +129,7 @@ class KovanRepository(
                     kullaniciDao.kaydet(kullanici)
                     sessionManager.saveLocalCredentials(authUser.email, password, authUser.uid)
                     sessionManager.saveUserSession(authUser.uid, authUser.email)
+                    sessionManager.setDisplayName(authUser.uid, authUser.displayName ?: cleanName)
                     cloudSyncService.upsertUserProfile(authUser.uid, authUser.email, null)
                     Result.success(kullanici)
                 },
@@ -130,6 +150,7 @@ class KovanRepository(
         kullaniciDao.kaydet(kullanici)
         sessionManager.saveLocalCredentials(cleanEmail, password, yeniUserId)
         sessionManager.saveUserSession(yeniUserId, cleanEmail)
+        sessionManager.setDisplayName(yeniUserId, cleanName)
         return Result.success(kullanici)
     }
 
@@ -154,6 +175,9 @@ class KovanRepository(
 
                     sessionManager.saveLocalCredentials(authUser.email, password, authUser.uid)
                     sessionManager.saveUserSession(authUser.uid, authUser.email)
+                    if (!authUser.displayName.isNullOrBlank()) {
+                        sessionManager.setDisplayName(authUser.uid, authUser.displayName)
+                    }
 
                     pullFromCloudSilently(authUser.uid)
                     Result.success(kullanici)

@@ -58,8 +58,24 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         set(value) { repository.koyuTemaAcik = value }
 
     fun activeUserId(): String = repository.activeUserId()
+    fun currentDisplayName(): String? = repository.currentDisplayName()
     fun getProfilePhotoPath(): String? = repository.getProfilePhotoPath()
     fun setProfilePhotoPath(path: String?) = repository.setProfilePhotoPath(path)
+
+    fun adSoyadGuncelle(yeniAd: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val result = repository.adSoyadGuncelle(yeniAd)
+            result.fold(
+                onSuccess = {
+                    _syncMessage.value = "Ad soyad güncellendi."
+                    onSuccess()
+                },
+                onFailure = {
+                    _syncMessage.value = it.message ?: "Ad soyad güncellenemedi."
+                }
+            )
+        }
+    }
 
     fun kovanIzle(kovanId: String): LiveData<KovanEntity?> = repository.kovanIzle(kovanId)
 

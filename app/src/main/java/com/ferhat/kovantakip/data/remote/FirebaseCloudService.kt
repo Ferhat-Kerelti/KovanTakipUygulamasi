@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
@@ -37,7 +38,11 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
     private fun auth(): FirebaseAuth = FirebaseAuth.getInstance()
     private fun firestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
 
-    override suspend fun signUp(email: String, password: String): Result<CloudAuthUser> {
+    override suspend fun signUp(
+        email: String,
+        password: String,
+        displayName: String?
+    ): Result<CloudAuthUser> {
         if (!isConfigured) {
             return Result.failure(IllegalStateException("Firebase yapılandırması (google-services.json) eksik."))
         }
@@ -48,7 +53,22 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
             val result = auth().createUserWithEmailAndPassword(email, password).await()
             val user = result.user
                 ?: return Result.failure(IllegalStateException("Firebase kullanıcı bilgisi alınamadı."))
-            Result.success(CloudAuthUser(uid = user.uid, email = user.email ?: email))
+            val cleanName = displayName?.trim()?.takeIf { it.isNotEmpty() }
+            if (cleanName != null) {
+                runCatching {
+                    val profileReq = UserProfileChangeRequest.Builder()
+                        .setDisplayName(cleanName)
+                        .build()
+                    user.updateProfile(profileReq).await()
+                }
+            }
+            Result.success(
+                CloudAuthUser(
+                    uid = user.uid,
+                    email = user.email ?: email,
+                    displayName = cleanName ?: user.displayName
+                )
+            )
         } catch (e: Exception) {
             Result.failure(IllegalStateException(turkishAuthError(e)))
         }
@@ -65,9 +85,29 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
             val result = auth().signInWithEmailAndPassword(email, password).await()
             val user = result.user
                 ?: return Result.failure(IllegalStateException("Firebase oturumu açılamadı."))
-            Result.success(CloudAuthUser(uid = user.uid, email = user.email ?: email))
+            Result.success(
+                CloudAuthUser(
+                    uid = user.uid,
+                    email = user.email ?: email,
+                    displayName = user.displayName
+                )
+            )
         } catch (e: Exception) {
             Result.failure(IllegalStateException(turkishAuthError(e)))
+        }
+    }
+
+    override suspend fun updateDisplayName(displayName: String): Result<Unit> {
+        if (!isConfigured || !isNetworkAvailable) return Result.success(Unit)
+        val user = auth().currentUser ?: return Result.success(Unit)
+        return try {
+            val profileReq = UserProfileChangeRequest.Builder()
+                .setDisplayName(displayName.trim())
+                .build()
+            user.updateProfile(profileReq).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
