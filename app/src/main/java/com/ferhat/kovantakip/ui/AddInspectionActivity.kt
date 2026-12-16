@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,12 +33,13 @@ class AddInspectionActivity : AppCompatActivity() {
     private lateinit var sesliNotManager: SesliNotManager
 
     private var kovanId: String = ""
-    private var cerceveSayisi = 8
-    private var anaAriDurumu = true
-    private var hastalikDurumu = false
     private var ogulDurumu = false
+    private var beslemeYapildiMi = false
+    private var ilaclamaYapildiMi = false
+    private var katIslemiYapildiMi = false
     private var kaydedilenSesYolu: String? = null
     private var varsayilanYuklendi = false
+    private var kayitTamamlandi = false
 
     private val timerHandler = Handler(Looper.getMainLooper())
     private var recordingStartTime = 0L
@@ -88,10 +90,10 @@ class AddInspectionActivity : AppCompatActivity() {
         binding.tvKovanSubtitle.text = kovanAdi.ifBlank { "Kovan Bakımı" }
 
         if (savedInstanceState != null) {
-            cerceveSayisi = savedInstanceState.getInt(STATE_CERCEVE, 8)
-            anaAriDurumu = savedInstanceState.getBoolean(STATE_ANA_ARI, true)
-            hastalikDurumu = savedInstanceState.getBoolean(STATE_HASTALIK, false)
             ogulDurumu = savedInstanceState.getBoolean(STATE_OGUL, false)
+            beslemeYapildiMi = savedInstanceState.getBoolean(STATE_BESLEME, false)
+            ilaclamaYapildiMi = savedInstanceState.getBoolean(STATE_ILACLAMA, false)
+            katIslemiYapildiMi = savedInstanceState.getBoolean(STATE_KAT, false)
             varsayilanYuklendi = savedInstanceState.getBoolean(STATE_VARSAYILAN_YUKLENDI, true)
             val savedAudio = savedInstanceState.getString(STATE_SES_YOLU)
             if (!savedAudio.isNullOrBlank() && File(savedAudio).exists()) {
@@ -107,16 +109,20 @@ class AddInspectionActivity : AppCompatActivity() {
         renderAllStates()
     }
 
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        clearFocusOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
-        // Ekran döndürülürken aktif ses kaydı varsa kaybolmadan sonlandırıp kaydet
         if (sesliNotManager.isRecording) {
             stopVoiceRecording()
         }
         super.onSaveInstanceState(outState)
-        outState.putInt(STATE_CERCEVE, cerceveSayisi)
-        outState.putBoolean(STATE_ANA_ARI, anaAriDurumu)
-        outState.putBoolean(STATE_HASTALIK, hastalikDurumu)
         outState.putBoolean(STATE_OGUL, ogulDurumu)
+        outState.putBoolean(STATE_BESLEME, beslemeYapildiMi)
+        outState.putBoolean(STATE_ILACLAMA, ilaclamaYapildiMi)
+        outState.putBoolean(STATE_KAT, katIslemiYapildiMi)
         outState.putBoolean(STATE_VARSAYILAN_YUKLENDI, varsayilanYuklendi)
         outState.putString(STATE_SES_YOLU, kaydedilenSesYolu)
     }
@@ -127,38 +133,6 @@ class AddInspectionActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.btnCerceveAzalt.setOnClickListener {
-            if (cerceveSayisi > 0) {
-                cerceveSayisi--
-                binding.tvCerceveSayisi.text = cerceveSayisi.toString()
-            }
-        }
-
-        binding.btnCerceveArtir.setOnClickListener {
-            if (cerceveSayisi < 30) {
-                cerceveSayisi++
-                binding.tvCerceveSayisi.text = cerceveSayisi.toString()
-            }
-        }
-
-        binding.btnAnaAriVar.setOnClickListener {
-            anaAriDurumu = true
-            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, true, R.color.toggle_ok, R.color.toggle_danger)
-        }
-        binding.btnAnaAriYok.setOnClickListener {
-            anaAriDurumu = false
-            renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, false, R.color.toggle_ok, R.color.toggle_danger)
-        }
-
-        binding.btnHastalikVar.setOnClickListener {
-            hastalikDurumu = true
-            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, true, R.color.toggle_danger, R.color.toggle_ok)
-        }
-        binding.btnHastalikYok.setOnClickListener {
-            hastalikDurumu = false
-            renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, false, R.color.toggle_danger, R.color.toggle_ok)
-        }
-
         binding.btnOgulVar.setOnClickListener {
             ogulDurumu = true
             renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, true, R.color.toggle_warn, R.color.toggle_ok)
@@ -166,6 +140,19 @@ class AddInspectionActivity : AppCompatActivity() {
         binding.btnOgulYok.setOnClickListener {
             ogulDurumu = false
             renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, false, R.color.toggle_warn, R.color.toggle_ok)
+        }
+
+        binding.btnIslemBesleme.setOnClickListener {
+            beslemeYapildiMi = !beslemeYapildiMi
+            renderActions()
+        }
+        binding.btnIslemIlaclama.setOnClickListener {
+            ilaclamaYapildiMi = !ilaclamaYapildiMi
+            renderActions()
+        }
+        binding.btnIslemKat.setOnClickListener {
+            katIslemiYapildiMi = !katIslemiYapildiMi
+            renderActions()
         }
 
         binding.btnSesliNot.setOnClickListener {
@@ -211,12 +198,18 @@ class AddInspectionActivity : AppCompatActivity() {
             }
             sesliNotManager.stopPlayback()
             binding.btnKaydet.isEnabled = false
+
+            val digerIslem = binding.etDigerIslem.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            val bakimNotu = binding.etBakimNotu.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+
             viewModel.bakimKaydet(
                 kovanId = kovanId,
-                cerceveSayisi = cerceveSayisi,
-                anaAriDurumu = anaAriDurumu,
-                hastalikDurumu = hastalikDurumu,
                 ogulDurumu = ogulDurumu,
+                beslemeYapildiMi = beslemeYapildiMi,
+                ilaclamaYapildiMi = ilaclamaYapildiMi,
+                katIslemiYapildiMi = katIslemiYapildiMi,
+                digerIslem = digerIslem,
+                bakimNotu = bakimNotu,
                 sesliNotYolu = kaydedilenSesYolu
             )
         }
@@ -227,16 +220,14 @@ class AddInspectionActivity : AppCompatActivity() {
             if (kovan != null && !varsayilanYuklendi) {
                 varsayilanYuklendi = true
                 binding.tvKovanSubtitle.text = kovan.kovanNoAdi
-                cerceveSayisi = kovan.cerceveSayisi
-                anaAriDurumu = kovan.anaAriVarMi
-                hastalikDurumu = kovan.hastalikVarMi
-                ogulDurumu = false
+                ogulDurumu = kovan.sonOgulTarihi != null
                 renderAllStates()
             }
         }
 
         viewModel.kayitBasarili.observe(this) { ok ->
             if (ok) {
+                kayitTamamlandi = true
                 Toast.makeText(this, "Bakım kaydı cihaz veritabanına eklendi.", Toast.LENGTH_SHORT).show()
                 finish()
             }
@@ -282,7 +273,6 @@ class AddInspectionActivity : AppCompatActivity() {
     }
 
     private fun startVoiceRecording() {
-        // Önceki kaydedilmiş ama saklanmamış dosyayı temizle
         if (kaydedilenSesYolu != null) {
             sesliNotManager.deleteFile(kaydedilenSesYolu)
             kaydedilenSesYolu = null
@@ -324,10 +314,37 @@ class AddInspectionActivity : AppCompatActivity() {
     }
 
     private fun renderAllStates() {
-        binding.tvCerceveSayisi.text = cerceveSayisi.toString()
-        renderTogglePair(binding.btnAnaAriVar, binding.btnAnaAriYok, anaAriDurumu, R.color.toggle_ok, R.color.toggle_danger)
-        renderTogglePair(binding.btnHastalikVar, binding.btnHastalikYok, hastalikDurumu, R.color.toggle_danger, R.color.toggle_ok)
         renderTogglePair(binding.btnOgulVar, binding.btnOgulYok, ogulDurumu, R.color.toggle_warn, R.color.toggle_ok)
+        renderActions()
+    }
+
+    private fun renderActions() {
+        styleChoiceButton(binding.btnIslemBesleme, beslemeYapildiMi, R.color.amber_light, R.color.amber_primary_dark)
+        styleChoiceButton(binding.btnIslemIlaclama, ilaclamaYapildiMi, R.color.status_danger_bg, R.color.status_danger)
+        styleChoiceButton(binding.btnIslemKat, katIslemiYapildiMi, R.color.status_ok_bg, R.color.status_ok)
+    }
+
+    private fun styleChoiceButton(
+        button: MaterialButton,
+        selected: Boolean,
+        selectedBgRes: Int,
+        selectedColorRes: Int
+    ) {
+        val neutralBg = ContextCompat.getColor(this, R.color.neutral_btn_bg)
+        val neutralStroke = ContextCompat.getColor(this, R.color.neutral_btn_stroke)
+        val dark = ContextCompat.getColor(this, R.color.text_dark)
+
+        if (selected) {
+            val bg = ContextCompat.getColor(this, selectedBgRes)
+            val fg = ContextCompat.getColor(this, selectedColorRes)
+            button.backgroundTintList = ColorStateList.valueOf(bg)
+            button.setTextColor(fg)
+            button.strokeColor = ColorStateList.valueOf(fg)
+        } else {
+            button.backgroundTintList = ColorStateList.valueOf(neutralBg)
+            button.setTextColor(dark)
+            button.strokeColor = ColorStateList.valueOf(neutralStroke)
+        }
     }
 
     private fun renderTogglePair(
@@ -365,11 +382,15 @@ class AddInspectionActivity : AppCompatActivity() {
 
     private fun cleanupUnsavedAudio() {
         timerHandler.removeCallbacks(timerRunnable)
-        sesliNotManager.cancelRecording()
         sesliNotManager.stopPlayback()
-        if (viewModel.kayitBasarili.value != true && kaydedilenSesYolu != null) {
-            sesliNotManager.deleteFile(kaydedilenSesYolu)
-            kaydedilenSesYolu = null
+        if (!kayitTamamlandi) {
+            if (sesliNotManager.isRecording) {
+                sesliNotManager.cancelRecording()
+            }
+            if (kaydedilenSesYolu != null) {
+                sesliNotManager.deleteFile(kaydedilenSesYolu)
+                kaydedilenSesYolu = null
+            }
         }
     }
 
@@ -386,10 +407,10 @@ class AddInspectionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_KOVAN_ID = "extra_kovan_id"
         const val EXTRA_KOVAN_ADI = "extra_kovan_adi"
-        private const val STATE_CERCEVE = "state_cerceve"
-        private const val STATE_ANA_ARI = "state_ana_ari"
-        private const val STATE_HASTALIK = "state_hastalik"
         private const val STATE_OGUL = "state_ogul"
+        private const val STATE_BESLEME = "state_besleme"
+        private const val STATE_ILACLAMA = "state_ilaclama"
+        private const val STATE_KAT = "state_kat"
         private const val STATE_VARSAYILAN_YUKLENDI = "state_varsayilan_yuklendi"
         private const val STATE_SES_YOLU = "state_ses_yolu"
     }

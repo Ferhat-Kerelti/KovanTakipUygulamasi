@@ -3,8 +3,10 @@ package com.ferhat.kovantakip.ui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Rect
+import android.os.LocaleList
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.core.view.ViewCompat
@@ -14,9 +16,12 @@ import com.google.android.material.textfield.TextInputLayout
 
 /**
  * Android 15+ (SDK 35/36) zorunlu edge-to-edge düzeninde üst durum çubuğu
- * ve alt gezinme çubuğu çakışmasını önlemek için sistem boşluklarını uygular.
+ * ve alt gezinme çubuğu çakışmasını önlemek için sistem boşluklarını uygular;
+ * ayrıca sayfadaki tüm metin alanlarına Türkçe klavye (tr) ipucu atar.
  */
 fun View.applySystemBarInsets() {
+    applyTurkishImeHint()
+
     val initialLeft = paddingLeft
     val initialTop = paddingTop
     val initialRight = paddingRight
@@ -33,6 +38,19 @@ fun View.applySystemBarInsets() {
         insets
     }
     ViewCompat.requestApplyInsets(this)
+}
+
+/**
+ * Metin alanlarına Türkçe (tr-TR) klavye / karakter seti önceliği verir.
+ */
+fun View.applyTurkishImeHint() {
+    if (this is EditText) {
+        imeHintLocales = LocaleList.forLanguageTags("tr-TR")
+    } else if (this is ViewGroup) {
+        for (i in 0 until childCount) {
+            getChildAt(i).applyTurkishImeHint()
+        }
+    }
 }
 
 /**

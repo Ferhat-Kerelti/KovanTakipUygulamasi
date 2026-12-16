@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/amber_bg"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
     android:orientation="vertical">
 
     <!-- Üst Çubuk -->
@@ -34,9 +36,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BAKIM EKLE • ELDİVEN MODU"
+                android:text="SAHA BAKIM KAYDI • ELDİVEN MODU"
                 android:textColor="@color/text_dark"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -63,194 +65,10 @@
             android:paddingHorizontal="18dp"
             android:paddingBottom="16dp">
 
-            <!-- 1. Çerçeve Sayısı (Büyük - 8 +) -->
+            <!-- 1. Oğul Durumu / Memesi -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/surface_white"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1.5dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="ÇERÇEVE SAYISI"
-                        android:textColor="@color/text_dark"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCerceveAzalt"
-                            android:layout_width="76dp"
-                            android:layout_height="72dp"
-                            android:backgroundTint="@color/amber_light"
-                            android:text="−"
-                            android:textColor="@color/text_dark"
-                            android:textSize="32sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="16dp" />
-
-                        <TextView
-                            android:id="@+id/tvCerceveSayisi"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:text="8"
-                            android:textColor="@color/text_dark"
-                            android:textSize="40sp"
-                            android:textStyle="bold" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCerceveArtir"
-                            android:layout_width="76dp"
-                            android:layout_height="72dp"
-                            android:backgroundTint="@color/amber_primary"
-                            android:text="+"
-                            android:textColor="@color/on_accent"
-                            android:textSize="32sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="16dp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 2. Ana Arı Durumu -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/surface_white"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1.5dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="KRALİÇE ARI"
-                        android:textColor="@color/text_dark"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnAnaAriVar"
-                            android:layout_width="0dp"
-                            android:layout_height="62dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:text="VAR"
-                            android:textSize="19sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="14dp"
-                            app:strokeWidth="2dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnAnaAriYok"
-                            android:layout_width="0dp"
-                            android:layout_height="62dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:text="YOK"
-                            android:textSize="19sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="14dp"
-                            app:strokeWidth="2dp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 3. Hastalık Durumu -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/surface_white"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1.5dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="HASTALIK / ZARARLI"
-                        android:textColor="@color/text_dark"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnHastalikVar"
-                            android:layout_width="0dp"
-                            android:layout_height="62dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:text="VAR"
-                            android:textSize="19sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="14dp"
-                            app:strokeWidth="2dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnHastalikYok"
-                            android:layout_width="0dp"
-                            android:layout_height="62dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:text="YOK"
-                            android:textSize="19sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="14dp"
-                            app:strokeWidth="2dp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 4. Oğul Durumu -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@color/surface_white"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="2dp"
@@ -280,11 +98,11 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnOgulVar"
                             android:layout_width="0dp"
-                            android:layout_height="62dp"
+                            android:layout_height="60dp"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:text="VAR"
-                            android:textSize="19sp"
+                            android:textSize="18sp"
                             android:textStyle="bold"
                             app:cornerRadius="14dp"
                             app:strokeWidth="2dp" />
@@ -292,11 +110,11 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnOgulYok"
                             android:layout_width="0dp"
-                            android:layout_height="62dp"
+                            android:layout_height="60dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:text="YOK"
-                            android:textSize="19sp"
+                            android:textSize="18sp"
                             android:textStyle="bold"
                             app:cornerRadius="14dp"
                             app:strokeWidth="2dp" />
@@ -304,7 +122,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 5. Sesli Not (.m4a dahili kayıt) -->
+            <!-- 2. Yapılan İşlemler (Hızlı Seçim + Yazılı Ek İşlem) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -324,15 +142,124 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="SESLİ NOT (İSTEĞE BAĞLI)"
+                        android:text="YAPILAN İŞLEMLER"
                         android:textColor="@color/text_dark"
                         android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Hazır butonlardan seçin veya aşağıya kendi işleminizi yazın"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnIslemBesleme"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="54dp"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="Besleme"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnIslemIlaclama"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="54dp"
+                            android:layout_marginHorizontal="3dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="İlaçlama"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnIslemKat"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="54dp"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="Kat İşlemi"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilDigerIslem"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="Diğer yapılan işlem (örn: Petek ekleme, polen tuzağı)"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxStrokeColor="@color/amber_primary">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etDigerIslem"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textCapSentences"
+                            android:maxLines="2"
+                            android:textSize="15sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 3. Sesli & Yazılı Bakım Notu -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1.5dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SESLİ &amp; YAZILI BAKIM NOTU (İSTEĞE BAĞLI)"
+                        android:textColor="@color/text_dark"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSesliNot"
                         android:layout_width="match_parent"
-                        android:layout_height="62dp"
+                        android:layout_height="60dp"
                         android:layout_marginTop="10dp"
                         android:backgroundTint="@color/voice_btn_bg"
                         android:text="SESLİ NOT KAYDET"
@@ -381,6 +308,30 @@
                             app:cornerRadius="12dp"
                             app:strokeColor="@color/status_danger_bg" />
                     </LinearLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilBakimNotu"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="Yazılı bakım notu (kovan altında görünür)"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxStrokeColor="@color/amber_primary">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etBakimNotu"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top|start"
+                            android:inputType="textCapSentences|textMultiLine"
+                            android:maxLines="4"
+                            android:minLines="2"
+                            android:textSize="15sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -401,9 +352,9 @@
             android:layout_width="match_parent"
             android:layout_height="66dp"
             android:backgroundTint="@color/amber_primary"
-            android:text="KAYDET"
+            android:text="BAKIMI KAYDET"
             android:textColor="@color/on_accent"
-            android:textSize="20sp"
+            android:textSize="19sp"
             android:textStyle="bold"
             app:cornerRadius="16dp" />
     </LinearLayout>

@@ -168,7 +168,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Toplam Çerçeve Kapasitesi (Maks.)"
+                        android:text="Toplam Çerçeve Kapasitesi (10 ve Katları)"
                         android:textColor="@color/text_muted"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -182,12 +182,13 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnMaksAzalt"
-                            android:layout_width="60dp"
+                            android:layout_width="74dp"
                             android:layout_height="54dp"
                             android:backgroundTint="@color/neutral_btn_bg"
-                            android:text="−"
+                            android:paddingHorizontal="4dp"
+                            android:text="−10"
                             android:textColor="@color/text_dark"
-                            android:textSize="24sp"
+                            android:textSize="17sp"
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
 
@@ -204,12 +205,13 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnMaksArtir"
-                            android:layout_width="60dp"
+                            android:layout_width="74dp"
                             android:layout_height="54dp"
                             android:backgroundTint="@color/neutral_btn_bg"
-                            android:text="+"
+                            android:paddingHorizontal="4dp"
+                            android:text="+10"
                             android:textColor="@color/text_dark"
-                            android:textSize="24sp"
+                            android:textSize="17sp"
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
                     </LinearLayout>
@@ -329,10 +331,130 @@
                             app:cornerRadius="14dp"
                             app:strokeWidth="2dp" />
                     </LinearLayout>
+
+                    <!-- Hastalık Türü Seçimi (Hastalık VAR seçilince açılır) -->
+                    <LinearLayout
+                        android:id="@+id/layoutHastalikTuru"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Hastalık / Zararlı Türü (Hızlı Seçim veya Yazın)"
+                            android:textColor="@color/text_muted"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/chipVarroa"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:maxLines="1"
+                                android:paddingHorizontal="4dp"
+                                android:text="Varroa"
+                                android:textColor="@color/status_danger"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/status_danger_bg"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="@color/status_danger" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/chipNosema"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginHorizontal="4dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:maxLines="1"
+                                android:paddingHorizontal="4dp"
+                                android:text="Nosema"
+                                android:textColor="@color/status_danger"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/status_danger_bg"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="@color/status_danger" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/chipKirec"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:maxLines="1"
+                                android:paddingHorizontal="4dp"
+                                android:text="Kireç"
+                                android:textColor="@color/status_danger"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/status_danger_bg"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="@color/status_danger" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/chipYavruCuruklugu"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Amerikan / Avrupa Yavru Çürüklüğü"
+                            android:textColor="@color/status_danger"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/status_danger_bg"
+                            app:cornerRadius="10dp"
+                            app:strokeColor="@color/status_danger" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilHastalikTuru"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:hint="Hastalık türünü yazın (örn: Varroa)"
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp"
+                            app:boxStrokeColor="@color/status_danger">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etHastalikTuru"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textCapSentences"
+                                android:maxLines="2"
+                                android:textSize="15sp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Oğul Durumu -->
+            <!-- Koloni Gücü & Bal/Polen Stoğu -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -352,7 +474,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Oğul Durumu / Memesi"
+                        android:text="Koloni Gücü"
                         android:textColor="@color/text_dark"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -360,32 +482,108 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOgulVar"
+                            android:id="@+id/btnGucZayif"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="60dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_height="52dp"
+                            android:layout_marginEnd="5dp"
                             android:layout_weight="1"
-                            android:text="VAR"
-                            android:textSize="18sp"
+                            android:paddingHorizontal="4dp"
+                            android:text="Zayıf"
+                            android:textSize="14sp"
                             android:textStyle="bold"
-                            app:cornerRadius="14dp"
-                            app:strokeWidth="2dp" />
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOgulYok"
+                            android:id="@+id/btnGucOrta"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="60dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_height="52dp"
+                            android:layout_marginHorizontal="3dp"
                             android:layout_weight="1"
-                            android:text="YOK"
-                            android:textSize="18sp"
+                            android:paddingHorizontal="4dp"
+                            android:text="Orta"
+                            android:textSize="14sp"
                             android:textStyle="bold"
-                            app:cornerRadius="14dp"
-                            app:strokeWidth="2dp" />
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnGucGuclu"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="Güçlü"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="Bal &amp; Polen Stoğu"
+                        android:textColor="@color/text_dark"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnStokAz"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="Az"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnStokNormal"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginHorizontal="3dp"
+                            android:layout_weight="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="Normal"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnStokBol"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:paddingHorizontal="4dp"
+                            android:text="Bol"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeWidth="1.5dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

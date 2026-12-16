@@ -168,21 +168,10 @@ class ProfileActivity : AppCompatActivity() {
         )
         gunMap.forEach { (gun, btn) -> styleOptionButton(btn, gun == seciliGun) }
 
-        val rawKap = viewModel.varsayilanMaksCerceve
-        val seciliKap = when {
-            rawKap <= 15 -> 10
-            rawKap <= 25 -> 20
-            else -> 30
-        }
-        if (rawKap != seciliKap) {
-            viewModel.varsayilanMaksCerceve = seciliKap
-        }
-        val kapMap = mapOf(
-            10 to binding.btnKap10,
-            20 to binding.btnKap20,
-            30 to binding.btnKap30
-        )
-        kapMap.forEach { (kap, btn) -> styleOptionButton(btn, kap == seciliKap) }
+        val seciliKap = viewModel.varsayilanMaksCerceve
+        binding.tvVarsayilanKap.text = "$seciliKap Çerçeve"
+        binding.btnKapAzalt.isEnabled = seciliKap > 10
+        binding.btnKapAzalt.alpha = if (seciliKap > 10) 1.0f else 0.45f
     }
 
     private fun styleOptionButton(button: MaterialButton, selected: Boolean) {
@@ -256,9 +245,14 @@ class ProfileActivity : AppCompatActivity() {
         binding.btnGun21.setOnClickListener { selectBakimGun(21) }
         binding.btnGun30.setOnClickListener { selectBakimGun(30) }
 
-        binding.btnKap10.setOnClickListener { selectKapasite(10) }
-        binding.btnKap20.setOnClickListener { selectKapasite(20) }
-        binding.btnKap30.setOnClickListener { selectKapasite(30) }
+        binding.btnKapAzalt.setOnClickListener {
+            val yeni = (viewModel.varsayilanMaksCerceve - 10).coerceAtLeast(10)
+            selectKapasite(yeni)
+        }
+        binding.btnKapArtir.setOnClickListener {
+            val yeni = viewModel.varsayilanMaksCerceve + 10
+            selectKapasite(yeni)
+        }
 
         binding.btnPrivacyPolicy.setOnClickListener {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))

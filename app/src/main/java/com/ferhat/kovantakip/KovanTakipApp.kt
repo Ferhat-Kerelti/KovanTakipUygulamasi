@@ -1,6 +1,8 @@
 package com.ferhat.kovantakip
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.ferhat.kovantakip.data.KovanRepository
 import com.ferhat.kovantakip.data.local.KovanTakipDatabase
 import com.ferhat.kovantakip.data.local.SessionManager
@@ -42,6 +44,9 @@ class KovanTakipApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("tr"))
+        }
         sessionManager.applySavedTheme()
         networkSyncMonitor = NetworkSyncMonitor(
             context = this,
