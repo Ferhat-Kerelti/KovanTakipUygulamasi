@@ -31,8 +31,15 @@ class SessionManager(context: Context) {
         set(value) = prefs.edit().putInt(KEY_BAKIM_ARALIGI_GUN, value.coerceIn(1, 90)).apply()
 
     var varsayilanMaksCerceve: Int
-        get() = prefs.getInt(KEY_VARSAYILAN_MAKS_CERCEVE, 10)
-        set(value) = prefs.edit().putInt(KEY_VARSAYILAN_MAKS_CERCEVE, value.coerceIn(4, 30)).apply()
+        get() {
+            val raw = prefs.getInt(KEY_VARSAYILAN_MAKS_CERCEVE, 10)
+            val rounded = ((raw.coerceAtLeast(10) + 5) / 10) * 10
+            return rounded.coerceAtLeast(10)
+        }
+        set(value) {
+            val step10 = ((value.coerceAtLeast(10) + 5) / 10) * 10
+            prefs.edit().putInt(KEY_VARSAYILAN_MAKS_CERCEVE, step10).apply()
+        }
 
     var otomatikYedeklemeAcik: Boolean
         get() = prefs.getBoolean(KEY_OTOMATIK_YEDEKLEME, true)

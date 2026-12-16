@@ -63,18 +63,22 @@ class SesliNotManager(private val context: Context) {
 
     fun stopRecording(): String? {
         if (!isRecording) return null
-        val path = activeRecordingFile?.absolutePath
+        val file = activeRecordingFile
+        val path = file?.absolutePath
         return try {
             recorder?.stop()
             releaseRecorder()
+            activeRecordingFile = null
             if (path != null && File(path).exists() && File(path).length() > 0L) {
                 path
             } else {
+                file?.delete()
                 null
             }
         } catch (e: Exception) {
             releaseRecorder()
-            activeRecordingFile?.delete()
+            activeRecordingFile = null
+            file?.delete()
             null
         }
     }

@@ -294,20 +294,26 @@ class KovanRepository(
         maksCerceve: Int,
         anaAriVarMi: Boolean,
         hastalikVarMi: Boolean = false,
-        ogulVarMi: Boolean = false
+        hastalikTuru: String? = null,
+        koloniGucu: String = "Orta",
+        balPolenDurumu: String = "Normal"
     ): KovanEntity {
         val uid = ensureActiveUserExists()
         val simdi = System.currentTimeMillis()
         val yeniSira = kovanDao.enYuksekSiraNo(uid) + 1
+        val temizHastalikTuru = if (hastalikVarMi) hastalikTuru?.trim()?.takeIf { it.isNotEmpty() } else null
         val kovan = KovanEntity(
             kovanId = UUID.randomUUID().toString(),
             userId = uid,
             kovanNoAdi = kovanNoAdi.trim(),
             cerceveSayisi = cerceveSayisi.coerceIn(0, maksCerceve),
-            maksCerceve = maksCerceve.coerceAtLeast(1),
+            maksCerceve = maksCerceve.coerceAtLeast(10),
             anaAriVarMi = anaAriVarMi,
             hastalikVarMi = hastalikVarMi,
-            sonOgulTarihi = if (ogulVarMi) simdi else null,
+            hastalikTuru = temizHastalikTuru,
+            koloniGucu = koloniGucu,
+            balPolenDurumu = balPolenDurumu,
+            sonOgulTarihi = null,
             sonBakimTarihi = simdi,
             senkronizeEdildiMi = false,
             siraNo = yeniSira
@@ -351,37 +357,56 @@ class KovanRepository(
 
     suspend fun bakimKaydiEkle(
         kovanId: String,
-        cerceveSayisi: Int,
-        anaAriDurumu: Boolean,
-        hastalikDurumu: Boolean,
         ogulDurumu: Boolean,
+        beslemeYapildiMi: Boolean = false,
+        ilaclamaYapildiMi: Boolean = false,
+        katIslemiYapildiMi: Boolean = false,
+        digerIslem: String? = null,
+        bakimNotu: String? = null,
         sesliNotYolu: String?
     ): BakimKaydiEntity {
         val uid = ensureActiveUserExists()
         val simdi = System.currentTimeMillis()
+        val mevcutKovan = kovanDao.idIleGetir(kovanId)
+        val temizDigerIslem = digerIslem?.trim()?.takeIf { it.isNotEmpty() }
+        val temizNot = bakimNotu?.trim()?.takeIf { it.isNotEmpty() }
+
         val kayit = BakimKaydiEntity(
             kayitId = UUID.randomUUID().toString(),
             kovanId = kovanId,
             userId = uid,
             bakimTarihi = simdi,
-            cerceveSayisi = cerceveSayisi,
-            anaAriDurumu = anaAriDurumu,
-            hastalikDurumu = hastalikDurumu,
+            cerceveSayisi = mevcutKovan?.cerceveSayisi ?: 8,
+            anaAriDurumu = mevcutKovan?.anaAriVarMi ?: true,
+            hastalikDurumu = mevcutKovan?.hastalikVarMi ?: false,
+            hastalikTuru = mevcutKovan?.hastalikTuru,
             ogulDurumu = ogulDurumu,
+            koloniGucu = mevcutKovan?.koloniGucu ?: "Orta",
+            balPolenDurumu = mevcutKovan?.balPolenDurumu ?: "Normal",
+            beslemeYapildiMi = beslemeYapildiMi,
+            ilaclamaYapildiMi = ilaclamaYapildiMi,
+            katIslemiYapildiMi = katIslemiYapildiMi,
+            digerIslem = temizDigerIslem,
+            bakimNotu = temizNot,
             sesliNotYolu = sesliNotYolu,
             senkronizeEdildiMi = false
         )
         bakimKaydiDao.ekle(kayit)
 
-        val mevcutKovan = kovanDao.idIleGetir(kovanId)
         if (mevcutKovan != null) {
+            val islemListesi = mutableListOf<String>()
+            if (beslemeYapildiMi) islemListesi.add("Besleme")
+            if (ilaclamaYapildiMi) islemListesi.add("İlaçlama")
+            if (katIslemiYapildiMi) islemListesi.add("Kat İşlemi")
+            if (temizDigerIslem != null) islemListesi.add(temizDigerIslem)
+            val islemlerMetni = islemListesi.joinToString(", ").takeIf { it.isNotEmpty() }
+
             val guncelKovan = mevcutKovan.copy(
-                cerceveSayisi = cerceveSayisi.coerceIn(0, maxOf(mevcutKovan.maksCerceve, cerceveSayisi)),
-                maksCerceve = maxOf(mevcutKovan.maksCerceve, cerceveSayisi),
-                anaAriVarMi = anaAriDurumu,
-                hastalikVarMi = hastalikDurumu,
-                sonOgulTarihi = if (ogulDurumu) simdi else mevcutKovan.sonOgulTarihi,
+                sonOgulTarihi = if (ogulDurumu) simdi else null,
                 sonBakimTarihi = simdi,
+                sonSesliNotYolu = sesliNotYolu ?: mevcutKovan.sonSesliNotYolu,
+                sonBakimNotu = temizNot ?: mevcutKovan.sonBakimNotu,
+                sonYapilanIslemler = islemlerMetni ?: mevcutKovan.sonYapilanIslemler,
                 senkronizeEdildiMi = false
             )
             kovanDao.guncelle(guncelKovan)
@@ -389,6 +414,56 @@ class KovanRepository(
 
         triggerAutoSyncOrSchedule()
         return kayit
+    }
+
+    suspend fun kovanYaziliNotuGuncelle(kovanId: String, yeniNot: String) {
+        val mevcutKovan = kovanDao.idIleGetir(kovanId) ?: return
+        val temiz = yeniNot.trim().takeIf { it.isNotEmpty() }
+        kovanDao.guncelle(mevcutKovan.copy(sonBakimNotu = temiz, senkronizeEdildiMi = false))
+        triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun kovanYaziliNotuSil(kovanId: String) {
+        val mevcutKovan = kovanDao.idIleGetir(kovanId) ?: return
+        kovanDao.guncelle(mevcutKovan.copy(sonBakimNotu = null, senkronizeEdildiMi = false))
+        triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun bakimKaydiSil(kayit: BakimKaydiEntity) {
+        kayit.sesliNotYolu?.let { yol ->
+            val f = File(yol)
+            if (f.exists()) f.delete()
+        }
+        bakimKaydiDao.sil(kayit)
+        yenileKovanSonSesliNot(kayit.kovanId)
+    }
+
+    suspend fun kovanSonSesliNotuSil(kovanId: String, sesYolu: String) {
+        val file = File(sesYolu)
+        if (file.exists()) file.delete()
+        bakimKaydiDao.sesliNotuTemizleByYol(sesYolu)
+        yenileKovanSonSesliNot(kovanId)
+        triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun bakimSesliNotuSil(kayit: BakimKaydiEntity) {
+        val yol = kayit.sesliNotYolu ?: return
+        val file = File(yol)
+        if (file.exists()) file.delete()
+        bakimKaydiDao.sesliNotuTemizleById(kayit.kayitId)
+        yenileKovanSonSesliNot(kayit.kovanId)
+        triggerAutoSyncOrSchedule()
+    }
+
+    private suspend fun yenileKovanSonSesliNot(kovanId: String) {
+        val mevcutKovan = kovanDao.idIleGetir(kovanId) ?: return
+        val kalanKayitlar = bakimKaydiDao.kovanBakimlariniGetir(kovanId)
+        val sonrakiSes = kalanKayitlar.firstOrNull {
+            !it.sesliNotYolu.isNullOrBlank() && File(it.sesliNotYolu).exists()
+        }?.sesliNotYolu
+        if (mevcutKovan.sonSesliNotYolu != sonrakiSes) {
+            kovanDao.guncelle(mevcutKovan.copy(sonSesliNotYolu = sonrakiSes))
+        }
     }
 
     /**
@@ -504,13 +579,15 @@ class KovanRepository(
         val eklenecekKovanlar = data.kovanlar
             .filterNot { it.kovanId in localUnsyncedKovanIds }
             .map { bulutKovan ->
-                // Yerelde özel sıralama yapıldıysa yerel sıra numarasını koru
+                // Yereldeki özel sıralamayı ve yerel cihaz sesli not yolunu koru
                 val yerel = mevcutKovanMap[bulutKovan.kovanId]
-                if (yerel != null && bulutKovan.siraNo == 0 && yerel.siraNo != 0) {
-                    bulutKovan.copy(siraNo = yerel.siraNo)
+                val korunanSira = if (yerel != null && bulutKovan.siraNo == 0 && yerel.siraNo != 0) {
+                    yerel.siraNo
                 } else {
-                    bulutKovan
+                    bulutKovan.siraNo
                 }
+                val korunanSes = yerel?.sonSesliNotYolu?.takeIf { File(it).exists() }
+                bulutKovan.copy(siraNo = korunanSira, sonSesliNotYolu = korunanSes)
             }
             .filter { bulutKovan ->
                 val yerel = mevcutKovanMap[bulutKovan.kovanId]

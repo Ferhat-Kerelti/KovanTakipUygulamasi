@@ -103,7 +103,9 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         maksCerceve: Int,
         anaAriVarMi: Boolean,
         hastalikVarMi: Boolean = false,
-        ogulVarMi: Boolean = false
+        hastalikTuru: String? = null,
+        koloniGucu: String = "Orta",
+        balPolenDurumu: String = "Normal"
     ) {
         viewModelScope.launch {
             if (repository.ayniAdlaKovanVarMi(kovanNoAdi)) {
@@ -116,7 +118,9 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
                 maksCerceve = maksCerceve,
                 anaAriVarMi = anaAriVarMi,
                 hastalikVarMi = hastalikVarMi,
-                ogulVarMi = ogulVarMi
+                hastalikTuru = hastalikTuru,
+                koloniGucu = koloniGucu,
+                balPolenDurumu = balPolenDurumu
             )
             _islemTamamlandi.value = true
         }
@@ -142,6 +146,27 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
     fun kovanSil(kovan: KovanEntity, onDone: () -> Unit) {
         viewModelScope.launch {
             repository.kovanSil(kovan)
+            onDone()
+        }
+    }
+
+    fun kovanSesliNotSil(kovanId: String, sesYolu: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.kovanSonSesliNotuSil(kovanId, sesYolu)
+            onDone()
+        }
+    }
+
+    fun kovanYaziliNotGuncelle(kovanId: String, yeniNot: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.kovanYaziliNotuGuncelle(kovanId, yeniNot)
+            onDone()
+        }
+    }
+
+    fun kovanYaziliNotSil(kovanId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.kovanYaziliNotuSil(kovanId)
             onDone()
         }
     }

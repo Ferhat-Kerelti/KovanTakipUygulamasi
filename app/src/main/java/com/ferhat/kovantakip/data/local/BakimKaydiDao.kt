@@ -35,6 +35,12 @@ interface BakimKaydiDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun topluEkle(kayitlar: List<BakimKaydiEntity>)
 
+    @Query("UPDATE bakim_kayitlari SET sesli_not_yolu = NULL, senkronize_edildi_mi = 0 WHERE kayit_id = :kayitId")
+    suspend fun sesliNotuTemizleById(kayitId: String)
+
+    @Query("UPDATE bakim_kayitlari SET sesli_not_yolu = NULL, senkronize_edildi_mi = 0 WHERE sesli_not_yolu = :sesYolu")
+    suspend fun sesliNotuTemizleByYol(sesYolu: String)
+
     @Delete
     suspend fun sil(kayit: BakimKaydiEntity)
 }

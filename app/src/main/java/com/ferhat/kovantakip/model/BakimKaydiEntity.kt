@@ -51,8 +51,32 @@ data class BakimKaydiEntity(
     @ColumnInfo(name = "hastalik_durumu")
     val hastalikDurumu: Boolean,
 
+    @ColumnInfo(name = "hastalik_turu")
+    val hastalikTuru: String? = null,
+
     @ColumnInfo(name = "ogul_durumu")
     val ogulDurumu: Boolean,
+
+    @ColumnInfo(name = "koloni_gucu")
+    val koloniGucu: String = "Orta",
+
+    @ColumnInfo(name = "bal_polen_durumu")
+    val balPolenDurumu: String = "Normal",
+
+    @ColumnInfo(name = "besleme_yapildi_mi")
+    val beslemeYapildiMi: Boolean = false,
+
+    @ColumnInfo(name = "ilaclama_yapildi_mi")
+    val ilaclamaYapildiMi: Boolean = false,
+
+    @ColumnInfo(name = "kat_islemi_yapildi_mi")
+    val katIslemiYapildiMi: Boolean = false,
+
+    @ColumnInfo(name = "diger_islem")
+    val digerIslem: String? = null,
+
+    @ColumnInfo(name = "bakim_notu")
+    val bakimNotu: String? = null,
 
     @ColumnInfo(name = "sesli_not_yolu")
     val sesliNotYolu: String? = null,

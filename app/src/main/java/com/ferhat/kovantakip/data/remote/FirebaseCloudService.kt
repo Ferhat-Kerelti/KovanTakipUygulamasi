@@ -190,8 +190,13 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     "maks_cerceve" to kovan.maksCerceve,
                     "ana_ari_var_mi" to kovan.anaAriVarMi,
                     "hastalik_var_mi" to kovan.hastalikVarMi,
+                    "hastalik_turu" to kovan.hastalikTuru,
+                    "koloni_gucu" to kovan.koloniGucu,
+                    "bal_polen_durumu" to kovan.balPolenDurumu,
                     "son_ogul_tarihi" to kovan.sonOgulTarihi,
                     "son_bakim_tarihi" to kovan.sonBakimTarihi,
+                    "son_bakim_notu" to kovan.sonBakimNotu,
+                    "son_yapilan_islemler" to kovan.sonYapilanIslemler,
                     "sira_no" to kovan.siraNo
                 )
                 batch.set(docRef, map, SetOptions.merge())
@@ -237,7 +242,15 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     "cerceve_sayisi" to kayit.cerceveSayisi,
                     "ana_ari_durumu" to kayit.anaAriDurumu,
                     "hastalik_durumu" to kayit.hastalikDurumu,
+                    "hastalik_turu" to kayit.hastalikTuru,
                     "ogul_durumu" to kayit.ogulDurumu,
+                    "koloni_gucu" to kayit.koloniGucu,
+                    "bal_polen_durumu" to kayit.balPolenDurumu,
+                    "besleme_yapildi_mi" to kayit.beslemeYapildiMi,
+                    "ilaclama_yapildi_mi" to kayit.ilaclamaYapildiMi,
+                    "kat_islemi_yapildi_mi" to kayit.katIslemiYapildiMi,
+                    "diger_islem" to kayit.digerIslem,
+                    "bakim_notu" to kayit.bakimNotu,
                     "sesli_not_yolu" to kayit.sesliNotYolu
                 )
                 batch.set(docRef, map, SetOptions.merge())
@@ -295,8 +308,13 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     maksCerceve = (doc.getLong("maks_cerceve") ?: 10L).toInt(),
                     anaAriVarMi = doc.getBoolean("ana_ari_var_mi") ?: true,
                     hastalikVarMi = doc.getBoolean("hastalik_var_mi") ?: false,
+                    hastalikTuru = doc.getString("hastalik_turu"),
+                    koloniGucu = doc.getString("koloni_gucu") ?: "Orta",
+                    balPolenDurumu = doc.getString("bal_polen_durumu") ?: "Normal",
                     sonOgulTarihi = doc.getLong("son_ogul_tarihi"),
                     sonBakimTarihi = doc.getLong("son_bakim_tarihi") ?: System.currentTimeMillis(),
+                    sonBakimNotu = doc.getString("son_bakim_notu"),
+                    sonYapilanIslemler = doc.getString("son_yapilan_islemler"),
                     senkronizeEdildiMi = true,
                     siraNo = (doc.getLong("sira_no") ?: 0L).toInt()
                 )
@@ -312,7 +330,15 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                         cerceveSayisi = (bDoc.getLong("cerceve_sayisi") ?: 8L).toInt(),
                         anaAriDurumu = bDoc.getBoolean("ana_ari_durumu") ?: true,
                         hastalikDurumu = bDoc.getBoolean("hastalik_durumu") ?: false,
+                        hastalikTuru = bDoc.getString("hastalik_turu"),
                         ogulDurumu = bDoc.getBoolean("ogul_durumu") ?: false,
+                        koloniGucu = bDoc.getString("koloni_gucu") ?: "Orta",
+                        balPolenDurumu = bDoc.getString("bal_polen_durumu") ?: "Normal",
+                        beslemeYapildiMi = bDoc.getBoolean("besleme_yapildi_mi") ?: false,
+                        ilaclamaYapildiMi = bDoc.getBoolean("ilaclama_yapildi_mi") ?: false,
+                        katIslemiYapildiMi = bDoc.getBoolean("kat_islemi_yapildi_mi") ?: false,
+                        digerIslem = bDoc.getString("diger_islem"),
+                        bakimNotu = bDoc.getString("bakim_notu"),
                         sesliNotYolu = bDoc.getString("sesli_not_yolu"),
                         senkronizeEdildiMi = true
                     )

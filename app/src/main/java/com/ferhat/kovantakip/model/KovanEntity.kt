@@ -42,6 +42,15 @@ data class KovanEntity(
     @ColumnInfo(name = "hastalik_var_mi")
     val hastalikVarMi: Boolean = false,
 
+    @ColumnInfo(name = "hastalik_turu")
+    val hastalikTuru: String? = null,
+
+    @ColumnInfo(name = "koloni_gucu")
+    val koloniGucu: String = "Orta",
+
+    @ColumnInfo(name = "bal_polen_durumu")
+    val balPolenDurumu: String = "Normal",
+
     @ColumnInfo(name = "son_ogul_tarihi")
     val sonOgulTarihi: Long? = null,
 
@@ -52,7 +61,16 @@ data class KovanEntity(
     val senkronizeEdildiMi: Boolean = false,
 
     @ColumnInfo(name = "sira_no")
-    val siraNo: Int = 0
+    val siraNo: Int = 0,
+
+    @ColumnInfo(name = "son_sesli_not_yolu")
+    val sonSesliNotYolu: String? = null,
+
+    @ColumnInfo(name = "son_bakim_notu")
+    val sonBakimNotu: String? = null,
+
+    @ColumnInfo(name = "son_yapilan_islemler")
+    val sonYapilanIslemler: String? = null
 ) {
     /**
      * Son bakımdan bu yana belirlenen gün sayısından (varsayılan 14 gün) fazla geçtiyse bakım gecikmiş sayılır.

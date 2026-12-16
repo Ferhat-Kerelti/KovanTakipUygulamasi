@@ -32,22 +32,40 @@ class BakimViewModel(application: Application) : AndroidViewModel(application) {
 
     fun bakimKaydet(
         kovanId: String,
-        cerceveSayisi: Int,
-        anaAriDurumu: Boolean,
-        hastalikDurumu: Boolean,
         ogulDurumu: Boolean,
+        beslemeYapildiMi: Boolean = false,
+        ilaclamaYapildiMi: Boolean = false,
+        katIslemiYapildiMi: Boolean = false,
+        digerIslem: String? = null,
+        bakimNotu: String? = null,
         sesliNotYolu: String?
     ) {
         viewModelScope.launch {
             repository.bakimKaydiEkle(
                 kovanId = kovanId,
-                cerceveSayisi = cerceveSayisi,
-                anaAriDurumu = anaAriDurumu,
-                hastalikDurumu = hastalikDurumu,
                 ogulDurumu = ogulDurumu,
+                beslemeYapildiMi = beslemeYapildiMi,
+                ilaclamaYapildiMi = ilaclamaYapildiMi,
+                katIslemiYapildiMi = katIslemiYapildiMi,
+                digerIslem = digerIslem,
+                bakimNotu = bakimNotu,
                 sesliNotYolu = sesliNotYolu
             )
             _kayitBasarili.value = true
+        }
+    }
+
+    fun bakimKaydiSil(kayit: BakimKaydiEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.bakimKaydiSil(kayit)
+            onDone()
+        }
+    }
+
+    fun bakimSesliNotSil(kayit: BakimKaydiEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.bakimSesliNotuSil(kayit)
+            onDone()
         }
     }
 }
