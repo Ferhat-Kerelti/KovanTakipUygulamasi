@@ -3,22 +3,24 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="7dp"
+    android:layout_marginVertical="5dp"
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="@color/surface_white"
-    app:cardCornerRadius="18dp"
-    app:cardElevation="2dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="1.5dp"
     app:rippleColor="@color/amber_light"
     app:strokeColor="@color/card_stroke"
-    app:strokeWidth="1.5dp">
+    app:strokeWidth="1.2dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp">
 
+        <!-- 1. Üst Satır: Sürükleme Tutamacı + Kovan Adı + Son Bakım + Çerçeve Hapı -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -27,64 +29,136 @@
 
             <ImageView
                 android:id="@+id/ivDragHandle"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:layout_marginEnd="6dp"
                 android:contentDescription="Sıralamak için basılı tutup sürükleyin"
                 android:src="@drawable/ic_drag" />
 
-            <TextView
-                android:id="@+id/tvKovanAdi"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Kovan #1"
-                android:textColor="@color/text_dark"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvKovanAdi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Kovan #1"
+                    android:textColor="@color/text_dark"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSonBakim"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="Son Bakım: 16.12.2026 (Bugün)"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvCerceve"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/bg_pill_offline"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="5dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
                 android:text="8/10 Çerçeve"
                 android:textColor="@color/amber_primary_dark"
-                android:textSize="14sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvSonBakim"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="5dp"
-            android:text="Son Bakım: 01.12.2026 (Bugün)"
-            android:textColor="@color/text_muted"
-            android:textSize="14sp" />
-
-        <!-- Uyarı / Sağlık Rozetleri -->
-        <LinearLayout
+        <!-- 2. Kompakt Durum & Özellik Rozetleri (Kraliçe, Hastalık, Oğul, Koloni, Stok) -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupDurum"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="8dp"
+            app:chipSpacingHorizontal="5dp"
+            app:chipSpacingVertical="5dp">
 
             <TextView
-                android:id="@+id/badgeSaglikli"
+                android:id="@+id/badgeKralice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_badge_ok"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Sağlıklı • Kraliçe Var"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Kraliçe Var"
                 android:textColor="@color/status_ok"
-                android:textSize="12sp"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/badgeHastalik"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_ok"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Sağlıklı"
+                android:textColor="@color/status_ok"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/badgeOgul"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_ok"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Oğul Yok"
+                android:textColor="@color/status_ok"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/badgeKoloni"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_warn"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Koloni: Orta"
+                android:textColor="@color/status_warn"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/badgeStok"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_warn"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Bal/Polen: Normal"
+                android:textColor="@color/status_warn"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/badgeSonIslem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_offline"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="İşlem: Besleme"
+                android:textColor="@color/amber_primary_dark"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -92,43 +166,128 @@
                 android:id="@+id/badgeBakimGecikti"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_badge_warn"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
                 android:text="Bakım Gecikti"
                 android:textColor="@color/status_warn"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
+        </com.google.android.material.chip.ChipGroup>
 
-            <TextView
-                android:id="@+id/badgeAnaYok"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_badge_danger"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Kraliçe Yok"
-                android:textColor="@color/status_danger"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+        <!-- 3. Kompakt Yazılı Not Şeridi (Dokunarak Düzenle + Satır İçi Sil) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/layoutYaziliNot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/neutral_btn_bg"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/card_stroke"
+            app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/badgeHastalikli"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_danger"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Hastalıklı"
-                android:textColor="@color/status_danger"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </LinearLayout>
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/tvYaziliNot"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="Not: ..."
+                    android:textColor="@color/text_dark"
+                    android:textSize="12sp" />
+
+                <ImageButton
+                    android:id="@+id/btnYaziliNotDuzenle"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Yazılı Notu Düzenle"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_edit"
+                    app:tint="@color/amber_primary_dark" />
+
+                <ImageButton
+                    android:id="@+id/btnYaziliNotSil"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Yazılı Notu Sil"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_delete"
+                    app:tint="@color/status_danger" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 4. Kompakt Sesli Not Şeridi (Satır İçi Dinle + Sil) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/layoutSesliNot"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/amber_light"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/amber_stroke"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSesliNotDinle"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="Son Sesli Notu Dinle"
+                    android:textColor="@color/amber_primary_dark"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:icon="@drawable/ic_play"
+                    app:iconPadding="6dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/amber_primary_dark" />
+
+                <ImageButton
+                    android:id="@+id/btnSesliNotSil"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Sesli Notu Sil"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_delete"
+                    app:tint="@color/status_danger" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

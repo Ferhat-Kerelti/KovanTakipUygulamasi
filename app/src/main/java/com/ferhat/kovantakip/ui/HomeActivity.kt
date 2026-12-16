@@ -4,12 +4,17 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.os.LocaleList
+import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.Toast
 import java.io.File
+import java.util.Locale
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -18,9 +23,11 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ferhat.kovantakip.R
+import com.ferhat.kovantakip.data.local.SesliNotManager
 import com.ferhat.kovantakip.databinding.ActivityHomeBinding
 import com.ferhat.kovantakip.model.KovanEntity
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class HomeActivity : AppCompatActivity() {
 
@@ -28,6 +35,7 @@ class HomeActivity : AppCompatActivity() {
     private val viewModel: KovanViewModel by viewModels()
     private lateinit var adapter: KovanAdapter
     private lateinit var playUpdateHelper: PlayUpdateHelper
+    private lateinit var sesliNotManager: SesliNotManager
 
     private var tumKovanlar: List<KovanEntity> = emptyList()
     private var aramaMetni: String = ""
@@ -42,6 +50,7 @@ class HomeActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.applySystemBarInsets()
 
+        sesliNotManager = SesliNotManager(this)
         setupRecyclerView()
         setupListeners()
         observeData()
@@ -59,8 +68,19 @@ class HomeActivity : AppCompatActivity() {
         playUpdateHelper.onResume()
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (::sesliNotManager.isInitialized) {
+            sesliNotManager.stopPlayback()
+            adapter.setPlayingPath(null)
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        if (::sesliNotManager.isInitialized) {
+            sesliNotManager.release()
+        }
         if (::playUpdateHelper.isInitialized) {
             playUpdateHelper.onDestroy()
         }
@@ -89,12 +109,62 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adapter = KovanAdapter { kovan ->
-            val intent = Intent(this, HiveDetailActivity::class.java).apply {
-                putExtra(HiveDetailActivity.EXTRA_KOVAN_ID, kovan.kovanId)
+        adapter = KovanAdapter(
+            onItemClick = { kovan ->
+                sesliNotManager.stopPlayback()
+                adapter.setPlayingPath(null)
+                val intent = Intent(this, HiveDetailActivity::class.java).apply {
+                    putExtra(HiveDetailActivity.EXTRA_KOVAN_ID, kovan.kovanId)
+                }
+                startActivity(intent)
+            },
+            onAudioToggle = { audioPath ->
+                if (sesliNotManager.isPlaying && sesliNotManager.currentlyPlayingPath == audioPath) {
+                    sesliNotManager.stopPlayback()
+                    adapter.setPlayingPath(null)
+                } else {
+                    val ok = sesliNotManager.startPlayback(audioPath) {
+                        runOnUiThread { adapter.setPlayingPath(null) }
+                    }
+                    if (ok) {
+                        adapter.setPlayingPath(audioPath)
+                    } else {
+                        Toast.makeText(this, "Ses dosyası oynatılamadı.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onAudioDelete = { kovan, audioPath ->
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Sesli Notu Sil")
+                    .setMessage("\"${kovan.kovanNoAdi}\" için kaydedilen bu sesli not silinsin mi? (Bakım kaydı korunur.)")
+                    .setNegativeButton("İptal", null)
+                    .setPositiveButton("Sil") { _, _ ->
+                        if (sesliNotManager.currentlyPlayingPath == audioPath) {
+                            sesliNotManager.stopPlayback()
+                            adapter.setPlayingPath(null)
+                        }
+                        viewModel.kovanSesliNotSil(kovan.kovanId, audioPath) {
+                            Toast.makeText(this, "Sesli not silindi.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .show()
+            },
+            onNoteEdit = { kovan ->
+                showEditNoteDialog(kovan)
+            },
+            onNoteDelete = { kovan ->
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Yazılı Notu Sil")
+                    .setMessage("\"${kovan.kovanNoAdi}\" kartındaki yazılı bakım notu kaldırılsın mı? (Geçmiş kayıtlarda korunur.)")
+                    .setNegativeButton("İptal", null)
+                    .setPositiveButton("Sil") { _, _ ->
+                        viewModel.kovanYaziliNotSil(kovan.kovanId) {
+                            Toast.makeText(this, "Yazılı not kaldırıldı.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .show()
             }
-            startActivity(intent)
-        }
+        )
         adapter.bakimAraligiGun = viewModel.bakimAraligiGun
         binding.rvKovanlar.layoutManager = LinearLayoutManager(this)
         binding.rvKovanlar.adapter = adapter
@@ -237,9 +307,14 @@ class HomeActivity : AppCompatActivity() {
         val filtreAktif = sadeceUyarilar || aramaMetni.isNotBlank()
         adapter.dragEnabled = !filtreAktif
 
+        val trLocale = Locale.forLanguageTag("tr-TR")
+        val arananKucuk = aramaMetni.lowercase(trLocale)
         val filtrelenmis = tumKovanlar.filter { kovan ->
-            val aramaUygun = aramaMetni.isBlank() ||
-                kovan.kovanNoAdi.contains(aramaMetni, ignoreCase = true)
+            val aramaUygun = arananKucuk.isBlank() ||
+                kovan.kovanNoAdi.lowercase(trLocale).contains(arananKucuk) ||
+                kovan.sonBakimNotu?.lowercase(trLocale)?.contains(arananKucuk) == true ||
+                kovan.sonYapilanIslemler?.lowercase(trLocale)?.contains(arananKucuk) == true ||
+                kovan.hastalikTuru?.lowercase(trLocale)?.contains(arananKucuk) == true
             val uyariUygun = !sadeceUyarilar ||
                 kovan.bakimGeciktiMi(bakimGun) || !kovan.anaAriVarMi || kovan.hastalikVarMi
             aramaUygun && uyariUygun
@@ -276,6 +351,36 @@ class HomeActivity : AppCompatActivity() {
                 binding.tvEmptySubtitle.text = "\"$aramaMetni\" ile eşleşen kovan bulunamadı."
             }
         }
+    }
+
+    private fun showEditNoteDialog(kovan: KovanEntity) {
+        val input = EditText(this).apply {
+            hint = "Yazılı bakım notunuz"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+            maxLines = 4
+            imeHintLocales = LocaleList.forLanguageTags("tr-TR")
+            setText(kovan.sonBakimNotu.orEmpty())
+            setSelection(text.length)
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("${kovan.kovanNoAdi} • Yazılı Notu Düzenle")
+            .setView(container)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Kaydet") { _, _ ->
+                val yeniNot = input.text?.toString().orEmpty()
+                viewModel.kovanYaziliNotGuncelle(kovan.kovanId, yeniNot) {
+                    val mesaj = if (yeniNot.trim().isEmpty()) "Yazılı not temizlendi." else "Yazılı not güncellendi."
+                    Toast.makeText(this, mesaj, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
     }
 
     private fun renderFilterCards() {
