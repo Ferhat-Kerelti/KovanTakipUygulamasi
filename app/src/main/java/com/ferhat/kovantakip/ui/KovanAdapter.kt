@@ -142,16 +142,7 @@ class KovanAdapter(
                 }
             }
 
-            // 6. Son Yapılan İşlemler
-            val sonIslem = kovan.sonYapilanIslemler?.trim()
-            if (!sonIslem.isNullOrBlank()) {
-                binding.badgeSonIslem.text = "İşlem: $sonIslem"
-                binding.badgeSonIslem.visibility = View.VISIBLE
-            } else {
-                binding.badgeSonIslem.visibility = View.GONE
-            }
-
-            // 7. Bakım Gecikti
+            // 6. Bakım Gecikti
             binding.badgeBakimGecikti.visibility = if (gecikti) View.VISIBLE else View.GONE
 
             // 7. Yazılı Not (Ana ekrandan düzenlenebilir ve silinebilir)
