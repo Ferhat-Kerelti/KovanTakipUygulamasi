@@ -105,7 +105,10 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         hastalikVarMi: Boolean = false,
         hastalikTuru: String? = null,
         koloniGucu: String = "Orta",
-        balPolenDurumu: String = "Normal"
+        balPolenDurumu: String = "Normal",
+        enlem: Double? = null,
+        boylam: Double? = null,
+        hatirlatmaPeriyotGun: Int = 0
     ) {
         viewModelScope.launch {
             if (repository.ayniAdlaKovanVarMi(kovanNoAdi)) {
@@ -120,9 +123,19 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
                 hastalikVarMi = hastalikVarMi,
                 hastalikTuru = hastalikTuru,
                 koloniGucu = koloniGucu,
-                balPolenDurumu = balPolenDurumu
+                balPolenDurumu = balPolenDurumu,
+                enlem = enlem,
+                boylam = boylam,
+                hatirlatmaPeriyotGun = hatirlatmaPeriyotGun
             )
             _islemTamamlandi.value = true
+        }
+    }
+
+    fun kovanHatirlatmaGuncelle(kovanId: String, periyotGun: Int, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.kovanHatirlatmaGuncelle(kovanId, periyotGun)
+            onDone()
         }
     }
 

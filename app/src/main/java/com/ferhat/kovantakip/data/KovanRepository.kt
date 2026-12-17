@@ -1,5 +1,6 @@
 package com.ferhat.kovantakip.data
 
+import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import com.ferhat.kovantakip.data.local.BakimKaydiDao
@@ -11,6 +12,7 @@ import com.ferhat.kovantakip.data.sync.SyncScheduler
 import com.ferhat.kovantakip.model.BakimKaydiEntity
 import com.ferhat.kovantakip.model.KullaniciEntity
 import com.ferhat.kovantakip.model.KovanEntity
+import com.ferhat.kovantakip.notification.BakimHatirlatmaScheduler
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -30,6 +32,7 @@ data class SyncResult(
  * altında eşitlenmemiş kayıtları yalnızca 1 kez Cloud Firestore'a yedekler (çift kayıt yasak).
  */
 class KovanRepository(
+    private val appContext: Context,
     private val kullaniciDao: KullaniciDao,
     private val kovanDao: KovanDao,
     private val bakimKaydiDao: BakimKaydiDao,
@@ -296,12 +299,21 @@ class KovanRepository(
         hastalikVarMi: Boolean = false,
         hastalikTuru: String? = null,
         koloniGucu: String = "Orta",
-        balPolenDurumu: String = "Normal"
+        balPolenDurumu: String = "Normal",
+        enlem: Double? = null,
+        boylam: Double? = null,
+        hatirlatmaPeriyotGun: Int = 0
     ): KovanEntity {
         val uid = ensureActiveUserExists()
         val simdi = System.currentTimeMillis()
         val yeniSira = kovanDao.enYuksekSiraNo(uid) + 1
         val temizHastalikTuru = if (hastalikVarMi) hastalikTuru?.trim()?.takeIf { it.isNotEmpty() } else null
+        val temizPeriyot = hatirlatmaPeriyotGun.coerceAtLeast(0)
+        val sonrakiHatirlatma = if (temizPeriyot > 0) {
+            BakimHatirlatmaScheduler.sonrakiZamaniHesapla(temizPeriyot, simdi)
+        } else {
+            null
+        }
         val kovan = KovanEntity(
             kovanId = UUID.randomUUID().toString(),
             userId = uid,
@@ -316,15 +328,63 @@ class KovanRepository(
             sonOgulTarihi = null,
             sonBakimTarihi = simdi,
             senkronizeEdildiMi = false,
-            siraNo = yeniSira
+            siraNo = yeniSira,
+            enlem = enlem,
+            boylam = boylam,
+            hatirlatmaPeriyotGun = temizPeriyot,
+            sonrakiHatirlatmaTarihi = sonrakiHatirlatma
         )
         kovanDao.ekle(kovan)
+        if (temizPeriyot > 0) {
+            BakimHatirlatmaScheduler.planla(appContext, kovan)
+        }
         triggerAutoSyncOrSchedule()
         return kovan
     }
 
     suspend fun kovanGuncelle(kovan: KovanEntity) {
-        kovanDao.guncelle(kovan.copy(senkronizeEdildiMi = false))
+        val temizPeriyot = kovan.hatirlatmaPeriyotGun.coerceAtLeast(0)
+        val mevcut = kovanDao.idIleGetir(kovan.kovanId)
+        val sonrakiHatirlatma = when {
+            temizPeriyot <= 0 -> null
+            mevcut != null && mevcut.hatirlatmaPeriyotGun == temizPeriyot &&
+                kovan.sonrakiHatirlatmaTarihi != null &&
+                kovan.sonrakiHatirlatmaTarihi > System.currentTimeMillis() -> kovan.sonrakiHatirlatmaTarihi
+            else -> BakimHatirlatmaScheduler.sonrakiZamaniHesapla(temizPeriyot)
+        }
+        val guncel = kovan.copy(
+            hatirlatmaPeriyotGun = temizPeriyot,
+            sonrakiHatirlatmaTarihi = sonrakiHatirlatma,
+            senkronizeEdildiMi = false
+        )
+        kovanDao.guncelle(guncel)
+        if (temizPeriyot > 0) {
+            BakimHatirlatmaScheduler.planla(appContext, guncel)
+        } else {
+            BakimHatirlatmaScheduler.iptalEt(appContext, guncel.kovanId)
+        }
+        triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun kovanHatirlatmaGuncelle(kovanId: String, periyotGun: Int) {
+        val mevcut = kovanDao.idIleGetir(kovanId) ?: return
+        val temizPeriyot = periyotGun.coerceAtLeast(0)
+        val sonrakiTarih = if (temizPeriyot > 0) {
+            BakimHatirlatmaScheduler.sonrakiZamaniHesapla(temizPeriyot)
+        } else {
+            null
+        }
+        val guncel = mevcut.copy(
+            hatirlatmaPeriyotGun = temizPeriyot,
+            sonrakiHatirlatmaTarihi = sonrakiTarih,
+            senkronizeEdildiMi = false
+        )
+        kovanDao.guncelle(guncel)
+        if (temizPeriyot > 0) {
+            BakimHatirlatmaScheduler.planla(appContext, guncel)
+        } else {
+            BakimHatirlatmaScheduler.iptalEt(appContext, guncel.kovanId)
+        }
         triggerAutoSyncOrSchedule()
     }
 
@@ -344,6 +404,7 @@ class KovanRepository(
                 if (f.exists()) f.delete()
             }
         }
+        BakimHatirlatmaScheduler.iptalEt(appContext, kovan.kovanId)
         kovanDao.sil(kovan)
 
         if (!isGuest() && cloudSyncService.isConfigured && cloudSyncService.isNetworkAvailable) {
@@ -401,15 +462,25 @@ class KovanRepository(
             if (temizDigerIslem != null) islemListesi.add(temizDigerIslem)
             val islemlerMetni = islemListesi.joinToString(", ").takeIf { it.isNotEmpty() }
 
+            val yeniHatirlatma = if (mevcutKovan.hatirlatmaPeriyotGun > 0) {
+                BakimHatirlatmaScheduler.sonrakiZamaniHesapla(mevcutKovan.hatirlatmaPeriyotGun, simdi)
+            } else {
+                null
+            }
+
             val guncelKovan = mevcutKovan.copy(
                 sonOgulTarihi = if (ogulDurumu) simdi else null,
                 sonBakimTarihi = simdi,
                 sonSesliNotYolu = sesliNotYolu ?: mevcutKovan.sonSesliNotYolu,
                 sonBakimNotu = temizNot ?: mevcutKovan.sonBakimNotu,
                 sonYapilanIslemler = islemlerMetni ?: mevcutKovan.sonYapilanIslemler,
+                sonrakiHatirlatmaTarihi = yeniHatirlatma,
                 senkronizeEdildiMi = false
             )
             kovanDao.guncelle(guncelKovan)
+            if (guncelKovan.hatirlatmaPeriyotGun > 0) {
+                BakimHatirlatmaScheduler.planla(appContext, guncelKovan)
+            }
         }
 
         triggerAutoSyncOrSchedule()
@@ -603,6 +674,11 @@ class KovanRepository(
 
         if (eklenecekKovanlar.isNotEmpty()) {
             kovanDao.topluEkle(eklenecekKovanlar)
+            eklenecekKovanlar.forEach { kovan ->
+                if (kovan.hatirlatmaPeriyotGun > 0) {
+                    BakimHatirlatmaScheduler.planla(appContext, kovan)
+                }
+            }
         }
         if (eklenecekBakimlar.isNotEmpty()) {
             bakimKaydiDao.topluEkle(eklenecekBakimlar)

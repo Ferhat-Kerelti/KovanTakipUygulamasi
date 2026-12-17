@@ -159,6 +159,32 @@
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/badgeKonum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_offline"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="GPS Konumlu"
+                android:textColor="@color/amber_primary_dark"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/badgeHatirlatma"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_offline"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Hatırlatma: 7g"
+                android:textColor="@color/amber_primary_dark"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </com.google.android.material.chip.ChipGroup>
 
         <!-- 3. Kompakt Yazılı Not Şeridi (Dokunarak Düzenle + Satır İçi Sil) -->

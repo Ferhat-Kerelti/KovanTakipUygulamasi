@@ -16,7 +16,7 @@ import com.ferhat.kovantakip.model.KovanEntity
         KovanEntity::class,
         BakimKaydiEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class KovanTakipDatabase : RoomDatabase() {
@@ -120,6 +120,15 @@ abstract class KovanTakipDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE kovanlar ADD COLUMN enlem REAL")
+                db.execSQL("ALTER TABLE kovanlar ADD COLUMN boylam REAL")
+                db.execSQL("ALTER TABLE kovanlar ADD COLUMN hatirlatma_periyot_gun INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE kovanlar ADD COLUMN sonraki_hatirlatma_tarihi INTEGER")
+            }
+        }
+
         @Volatile
         private var INSTANCE: KovanTakipDatabase? = null
 
@@ -130,7 +139,13 @@ abstract class KovanTakipDatabase : RoomDatabase() {
                     KovanTakipDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
+                    )
                     .build()
                     .also { INSTANCE = it }
             }

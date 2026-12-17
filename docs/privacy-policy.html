@@ -59,7 +59,7 @@
     <div class="container">
         <span class="badge">Kovan Takip (com.ferhat.kovantakip)</span>
         <h1>Gizlilik Politikası</h1>
-        <p class="meta">Son Güncelleme: 14 Aralık 2026 • Geliştirici: Ferhat Kerelti</p>
+        <p class="meta">Son Güncelleme: 17 Aralık 2026 • Geliştirici: Ferhat Kerelti</p>
 
         <p>
             <strong>Kovan Takip</strong> mobil uygulaması, arıcıların internet erişimi olmayan arazilerde
@@ -90,6 +90,17 @@
                 <strong>Mikrofon İzni ve Sesli Notlar (<code>RECORD_AUDIO</code>):</strong> Mikrofon izni yalnızca kullanıcı
                 bakım ekranında "Sesli Not Kaydet" butonuna bastığında kullanılır. Kaydedilen <code>.m4a</code> ses dosyaları
                 yalnızca cihazın uygulamaya özel dahili depolama alanında saklanır; buluta yüklenmez ve üçüncü taraflarla paylaşılmaz.
+            </li>
+            <li>
+                <strong>Kovan GPS Konumu (<code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code> — İsteğe Bağlı):</strong>
+                Konum izni yalnızca kullanıcı bir kovana GPS konumu eklemek veya haritada kendi konumunu görmek istediğinde kullanılır;
+                arka planda takip yapılmaz. Kullanıcının kaydettiği kovan koordinatları (enlem/boylam) yerel veritabanında tutulur ve
+                oturum açıksa yalnızca kullanıcının kendi Firebase bulut hesabına yedeklenir; üçüncü taraflarla paylaşılmaz.
+            </li>
+            <li>
+                <strong>Yerel Bakım Hatırlatma Bildirimleri (<code>POST_NOTIFICATIONS</code> — İsteğe Bağlı):</strong>
+                Bildirim izni yalnızca kullanıcının seçtiği kovanlar için cihaz üzerinde internetsiz (<code>AlarmManager</code>)
+                periyodik bakım hatırlatması göstermek amacıyla kullanılır.
             </li>
         </ul>
 

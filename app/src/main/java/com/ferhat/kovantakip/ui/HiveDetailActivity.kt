@@ -1,6 +1,10 @@
 package com.ferhat.kovantakip.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import android.text.InputType
@@ -8,6 +12,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -15,9 +20,11 @@ import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.data.local.SesliNotManager
 import com.ferhat.kovantakip.databinding.ActivityHiveDetailBinding
 import com.ferhat.kovantakip.model.KovanEntity
+import com.ferhat.kovantakip.notification.BakimHatirlatmaScheduler
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
+import java.util.Locale
 
 class HiveDetailActivity : AppCompatActivity() {
 
@@ -27,6 +34,23 @@ class HiveDetailActivity : AppCompatActivity() {
 
     private var kovanId: String = ""
     private var mevcutKovan: KovanEntity? = null
+    private var pendingTestReminder: Boolean = false
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && pendingTestReminder) {
+            pendingTestReminder = false
+            mevcutKovan?.let { triggerTestNotification(it) }
+        } else if (!granted) {
+            pendingTestReminder = false
+            Toast.makeText(
+                this,
+                "Bildirim izni verilmedi. Hatırlatma bildirimi için uygulama bildirim iznini açın.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,6 +111,53 @@ class HiveDetailActivity : AppCompatActivity() {
                 putExtra(AddHiveActivity.EXTRA_EDIT_KOVAN_ID, kovan.kovanId)
             }
             startActivity(intent)
+        }
+
+        binding.btnHaritadaGor.setOnClickListener {
+            val kovan = mevcutKovan ?: return@setOnClickListener
+            if (kovan.konumVarMi()) {
+                startActivity(
+                    Intent(this, ApiaryMapActivity::class.java).apply {
+                        putExtra(ApiaryMapActivity.EXTRA_FOCUS_KOVAN_ID, kovan.kovanId)
+                    }
+                )
+            } else {
+                startActivity(
+                    Intent(this, AddHiveActivity::class.java).apply {
+                        putExtra(AddHiveActivity.EXTRA_EDIT_KOVAN_ID, kovan.kovanId)
+                    }
+                )
+            }
+        }
+
+        binding.btnYolTarifi.setOnClickListener {
+            val kovan = mevcutKovan ?: return@setOnClickListener
+            val lat = kovan.enlem ?: return@setOnClickListener
+            val lng = kovan.boylam ?: return@setOnClickListener
+            val label = Uri.encode(kovan.kovanNoAdi)
+            val uri = Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", lat, lng, lat, lng, label))
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Cihazda navigasyon uygulaması bulunamadı.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.btnHatirlatmaAyarla.setOnClickListener {
+            val kovan = mevcutKovan ?: return@setOnClickListener
+            showReminderDialog(kovan)
+        }
+
+        binding.btnHatirlatmaTest.setOnClickListener {
+            val kovan = mevcutKovan ?: return@setOnClickListener
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                pendingTestReminder = true
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                triggerTestNotification(kovan)
+            }
         }
 
         binding.btnSonSesliNot.setOnClickListener {
@@ -239,6 +310,31 @@ class HiveDetailActivity : AppCompatActivity() {
             binding.layoutSonSesliNot.visibility = View.GONE
         }
 
+        // GPS Konumu
+        if (kovan.konumVarMi()) {
+            val lat = kovan.enlem!!
+            val lng = kovan.boylam!!
+            binding.tvKonumDeger.text = LocationHelper.formatCoordinates(lat, lng)
+            binding.tvKonumDeger.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+            binding.btnHaritadaGor.text = "Haritada Gör"
+            binding.btnYolTarifi.visibility = View.VISIBLE
+        } else {
+            binding.tvKonumDeger.text = "Konum eklenmedi"
+            binding.tvKonumDeger.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+            binding.btnHaritadaGor.text = "Konum Ekle"
+            binding.btnYolTarifi.visibility = View.GONE
+        }
+
+        // Bakım Hatırlatması
+        if (kovan.hatirlatmaPeriyotGun > 0) {
+            val sonrakiMetin = kovan.sonrakiHatirlatmaTarihi?.let { DateFormatUtil.formatDate(it) } ?: "Planlandı"
+            binding.tvHatirlatmaDeger.text = "Her ${kovan.hatirlatmaPeriyotGun} günde bir • Sonraki: $sonrakiMetin"
+            binding.tvHatirlatmaDeger.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+        } else {
+            binding.tvHatirlatmaDeger.text = "Kapalı"
+            binding.tvHatirlatmaDeger.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+        }
+
         // Uyarı şeridi
         val bakimGun = viewModel.bakimAraligiGun
         val uyarilar = mutableListOf<String>()
@@ -285,6 +381,95 @@ class HiveDetailActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    private fun showReminderDialog(kovan: KovanEntity) {
+        val secenekler = arrayOf(
+            "Kapalı",
+            "Her 3 günde bir",
+            "Her 7 günde bir (Haftalık)",
+            "Her 10 günde bir",
+            "Her 14 günde bir",
+            "Özel gün sayısı gir..."
+        )
+        val gunDegerleri = intArrayOf(0, 3, 7, 10, 14, -1)
+        val seciliIndex = when (kovan.hatirlatmaPeriyotGun) {
+            0 -> 0
+            3 -> 1
+            7 -> 2
+            10 -> 3
+            14 -> 4
+            else -> 5
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("${kovan.kovanNoAdi} • Bakım Hatırlatması")
+            .setSingleChoiceItems(secenekler, seciliIndex) { dialog, which ->
+                dialog.dismiss()
+                val gun = gunDegerleri[which]
+                if (gun == -1) {
+                    showCustomReminderInputDialog(kovan)
+                } else {
+                    applyReminderChange(kovan, gun)
+                }
+            }
+            .setNegativeButton("İptal", null)
+            .show()
+    }
+
+    private fun showCustomReminderInputDialog(kovan: KovanEntity) {
+        val input = EditText(this).apply {
+            hint = "Gün sayısı (1-90)"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            if (kovan.hatirlatmaPeriyotGun > 0) {
+                setText(kovan.hatirlatmaPeriyotGun.toString())
+                setSelection(text.length)
+            }
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Özel Periyot (Gün)")
+            .setView(container)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Kaydet") { _, _ ->
+                val gun = input.text?.toString()?.trim()?.toIntOrNull()
+                if (gun != null && gun in 1..90) {
+                    applyReminderChange(kovan, gun)
+                } else {
+                    Toast.makeText(this, "Lütfen 1 ile 90 arasında bir gün sayısı girin.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
+
+    private fun applyReminderChange(kovan: KovanEntity, periyotGun: Int) {
+        if (periyotGun > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingTestReminder = false
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        viewModel.kovanHatirlatmaGuncelle(kovan.kovanId, periyotGun) {
+            val mesaj = if (periyotGun > 0) {
+                "İnternetsiz hatırlatma kuruldu: Her $periyotGun günde bir."
+            } else {
+                "Bakım hatırlatması kapatıldı."
+            }
+            Toast.makeText(this, mesaj, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun triggerTestNotification(kovan: KovanEntity) {
+        BakimHatirlatmaScheduler.planlaTestBildirimi(this, kovan, gecikmeSaniye = 10)
+        Toast.makeText(
+            this,
+            "10 saniye içinde \"${kovan.kovanNoAdi} kontrol zamanı\" bildirimi gelecek (internetsiz).",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun renderAudioButtonState() {

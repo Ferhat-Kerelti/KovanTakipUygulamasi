@@ -142,8 +142,15 @@ class KovanAdapter(
                 }
             }
 
-            // 6. Bakım Gecikti
+            // 6. Bakım Gecikti, GPS Konumu ve Hatırlatma
             binding.badgeBakimGecikti.visibility = if (gecikti) View.VISIBLE else View.GONE
+            binding.badgeKonum.visibility = if (kovan.konumVarMi()) View.VISIBLE else View.GONE
+            if (kovan.hatirlatmaPeriyotGun > 0) {
+                binding.badgeHatirlatma.visibility = View.VISIBLE
+                binding.badgeHatirlatma.text = "Hatırlatma: ${kovan.hatirlatmaPeriyotGun}g"
+            } else {
+                binding.badgeHatirlatma.visibility = View.GONE
+            }
 
             // 7. Yazılı Not (Ana ekrandan düzenlenebilir ve silinebilir)
             val yaziliNot = kovan.sonBakimNotu?.trim()

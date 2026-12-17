@@ -9,9 +9,13 @@ import com.ferhat.kovantakip.data.local.SessionManager
 import com.ferhat.kovantakip.data.remote.FirebaseCloudService
 import com.ferhat.kovantakip.data.sync.NetworkSyncMonitor
 import com.ferhat.kovantakip.data.sync.SyncScheduler
+import com.ferhat.kovantakip.notification.BakimHatirlatmaScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.osmdroid.config.Configuration
+import java.io.File
 
 class KovanTakipApp : Application() {
 
@@ -31,6 +35,7 @@ class KovanTakipApp : Application() {
 
     val repository: KovanRepository by lazy {
         KovanRepository(
+            appContext = this.applicationContext,
             kullaniciDao = database.kullaniciDao(),
             kovanDao = database.kovanDao(),
             bakimKaydiDao = database.bakimKaydiDao(),
@@ -48,6 +53,20 @@ class KovanTakipApp : Application() {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("tr"))
         }
         sessionManager.applySavedTheme()
+
+        // OpenStreetMap (osmdroid) önbelleğini uygulama içi özel alana yönlendir (depolama izni gerekmez)
+        val osmConfig = Configuration.getInstance()
+        osmConfig.userAgentValue = packageName
+        val osmBase = File(cacheDir, "osmdroid")
+        osmConfig.osmdroidBasePath = osmBase
+        osmConfig.osmdroidTileCache = File(osmBase, "tiles")
+
+        // Çevrimdışı bakım hatırlatma kanalı ve aktif alarmları doğrula
+        BakimHatirlatmaScheduler.createNotificationChannel(this)
+        appScope.launch {
+            runCatching { BakimHatirlatmaScheduler.tumAktifAlarmlariYenidenKur(this@KovanTakipApp) }
+        }
+
         networkSyncMonitor = NetworkSyncMonitor(
             context = this,
             scope = appScope,

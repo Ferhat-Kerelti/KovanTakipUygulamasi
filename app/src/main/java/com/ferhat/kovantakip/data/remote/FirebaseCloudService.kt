@@ -197,6 +197,10 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     "son_bakim_tarihi" to kovan.sonBakimTarihi,
                     "son_bakim_notu" to kovan.sonBakimNotu,
                     "son_yapilan_islemler" to kovan.sonYapilanIslemler,
+                    "enlem" to kovan.enlem,
+                    "boylam" to kovan.boylam,
+                    "hatirlatma_periyot_gun" to kovan.hatirlatmaPeriyotGun,
+                    "sonraki_hatirlatma_tarihi" to kovan.sonrakiHatirlatmaTarihi,
                     "sira_no" to kovan.siraNo
                 )
                 batch.set(docRef, map, SetOptions.merge())
@@ -315,6 +319,10 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     sonBakimTarihi = doc.getLong("son_bakim_tarihi") ?: System.currentTimeMillis(),
                     sonBakimNotu = doc.getString("son_bakim_notu"),
                     sonYapilanIslemler = doc.getString("son_yapilan_islemler"),
+                    enlem = doc.getDouble("enlem"),
+                    boylam = doc.getDouble("boylam"),
+                    hatirlatmaPeriyotGun = (doc.getLong("hatirlatma_periyot_gun") ?: 0L).toInt(),
+                    sonrakiHatirlatmaTarihi = doc.getLong("sonraki_hatirlatma_tarihi"),
                     senkronizeEdildiMi = true,
                     siraNo = (doc.getLong("sira_no") ?: 0L).toInt()
                 )

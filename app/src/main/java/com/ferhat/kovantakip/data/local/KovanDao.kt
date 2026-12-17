@@ -54,6 +54,12 @@ interface KovanDao {
     @Query("UPDATE kovanlar SET senkronize_edildi_mi = 1 WHERE kovan_id IN (:kovanIds)")
     suspend fun senkronizeIsaretle(kovanIds: List<String>)
 
+    @Query("SELECT * FROM kovanlar WHERE hatirlatma_periyot_gun > 0")
+    suspend fun hatirlatmaliKovanlariGetir(): List<KovanEntity>
+
+    @Query("UPDATE kovanlar SET sonraki_hatirlatma_tarihi = :sonrakiTarih WHERE kovan_id = :kovanId")
+    suspend fun sonrakiHatirlatmaGuncelle(kovanId: String, sonrakiTarih: Long?)
+
     @Query("UPDATE kovanlar SET sira_no = :siraNo WHERE kovan_id = :kovanId")
     suspend fun siraGuncelle(kovanId: String, siraNo: Int)
 

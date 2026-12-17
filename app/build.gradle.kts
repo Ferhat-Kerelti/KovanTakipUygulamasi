@@ -17,8 +17,8 @@ android {
         applicationId = "com.ferhat.kovantakip"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -77,4 +77,7 @@ dependencies {
     // Google Play Uygulama İçi Güncelleme (In-App Updates - Flexible)
     implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
+
+    // Çevrimdışı Önbellekli Harita (API anahtarı gerektirmez): OpenStreetMap (osmdroid)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

@@ -229,6 +229,10 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, AddHiveActivity::class.java))
         }
 
+        binding.btnApiaryMap.setOnClickListener {
+            startActivity(Intent(this, ApiaryMapActivity::class.java))
+        }
+
         binding.btnAccount.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
         }

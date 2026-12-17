@@ -70,8 +70,22 @@ data class KovanEntity(
     val sonBakimNotu: String? = null,
 
     @ColumnInfo(name = "son_yapilan_islemler")
-    val sonYapilanIslemler: String? = null
+    val sonYapilanIslemler: String? = null,
+
+    @ColumnInfo(name = "enlem")
+    val enlem: Double? = null,
+
+    @ColumnInfo(name = "boylam")
+    val boylam: Double? = null,
+
+    @ColumnInfo(name = "hatirlatma_periyot_gun")
+    val hatirlatmaPeriyotGun: Int = 0,
+
+    @ColumnInfo(name = "sonraki_hatirlatma_tarihi")
+    val sonrakiHatirlatmaTarihi: Long? = null
 ) {
+    fun konumVarMi(): Boolean = enlem != null && boylam != null
+
     /**
      * Son bakımdan bu yana belirlenen gün sayısından (varsayılan 14 gün) fazla geçtiyse bakım gecikmiş sayılır.
      */
