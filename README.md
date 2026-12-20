@@ -91,6 +91,7 @@ Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-F
 - **Firestore Güvenlik Kuralları ([`firestore.rules`](firestore.rules)):** Owner-Only (`request.auth.uid == userId`) erişim kontrolüyle her kullanıcı yalnızca kendi verilerine erişebilir.
 - **Yerel Veriler:** Sesli notlar (`.m4a`), profil fotoğrafı ve CSV dışa aktarım dosyaları yalnızca cihaz içi korumalı alanda tutulur.
 - **Canlı Gizlilik Politikası:** [https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html)
+- **6 Haftalık Kümülatif AI Günlüğü ve AI Hataları (31 Satır):** [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md)
 
 ---
 
