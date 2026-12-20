@@ -19,15 +19,20 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.data.local.SesliNotManager
+import com.ferhat.kovantakip.data.remote.NetworkHelper
+import com.ferhat.kovantakip.data.remote.WeatherSeasonHelper
+import com.ferhat.kovantakip.data.remote.WeatherSeasonSummary
 import com.ferhat.kovantakip.databinding.ActivityHomeBinding
 import com.ferhat.kovantakip.model.KovanEntity
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 class HomeActivity : AppCompatActivity() {
 
@@ -43,6 +48,8 @@ class HomeActivity : AppCompatActivity() {
     private var sonBekleyenSayi: Int = 0
     private var suruklemeAktif: Boolean = false
     private var siraDegisti: Boolean = false
+    private var sonHavaOzeti: WeatherSeasonSummary? = null
+    private var sonHavaKonumAnahtari: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +72,7 @@ class HomeActivity : AppCompatActivity() {
         adapter.bakimAraligiGun = viewModel.bakimAraligiGun
         renderAccountAvatar()
         applyFilterAndRender()
+        refreshWeatherSeasonCard(forceRefresh = false)
         playUpdateHelper.onResume()
     }
 
@@ -241,6 +249,10 @@ class HomeActivity : AppCompatActivity() {
             viewModel.bulutaYedekle()
         }
 
+        binding.cardWeatherSeason.setOnClickListener {
+            showWeatherSeasonDetailDialog()
+        }
+
         binding.cardTotal.setOnClickListener {
             if (sadeceUyarilar) {
                 sadeceUyarilar = false
@@ -277,6 +289,12 @@ class HomeActivity : AppCompatActivity() {
             tumKovanlar = kovanList
             if (!suruklemeAktif) {
                 applyFilterAndRender()
+            }
+            val ilkKonumlu = kovanList.firstOrNull { it.konumVarMi() }
+            val yeniKonumAnahtari = "${viewModel.seciliBolgeKodu}:${ilkKonumlu?.enlem}:${ilkKonumlu?.boylam}"
+            if (yeniKonumAnahtari != sonHavaKonumAnahtari) {
+                sonHavaKonumAnahtari = yeniKonumAnahtari
+                refreshWeatherSeasonCard(forceRefresh = false)
             }
         }
 
@@ -447,5 +465,124 @@ class HomeActivity : AppCompatActivity() {
                 binding.tvSyncStatus.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
             }
         }
+    }
+
+    private fun refreshWeatherSeasonCard(forceRefresh: Boolean) {
+        if (!viewModel.havaDurumuOnerisiAcik) {
+            binding.cardWeatherSeason.visibility = View.GONE
+            return
+        }
+        binding.cardWeatherSeason.visibility = View.VISIBLE
+
+        val ilkKonumlu = tumKovanlar.firstOrNull { it.konumVarMi() }
+        val bolge = viewModel.seciliBolgeKodu
+
+        // Önce anında çevrimdışı özeti çiz (sıfır bekleme, offline kısıtına %100 uyum)
+        val offlineSummary = WeatherSeasonHelper.buildOfflineSummary(
+            context = this,
+            selectedRegionCode = bolge,
+            hiveLat = ilkKonumlu?.enlem,
+            hiveLng = ilkKonumlu?.boylam
+        )
+        renderWeatherSeasonSummary(offlineSummary)
+
+        // Yalnızca internet varken isteğe bağlı canlı hava verisini çek
+        if (NetworkHelper.isOnline(this)) {
+            lifecycleScope.launch {
+                val liveSummary = WeatherSeasonHelper.fetchOrBuildSummary(
+                    context = this@HomeActivity,
+                    selectedRegionCode = bolge,
+                    hiveLat = ilkKonumlu?.enlem,
+                    hiveLng = ilkKonumlu?.boylam,
+                    forceRefresh = forceRefresh
+                )
+                if (!isFinishing && !isDestroyed) {
+                    renderWeatherSeasonSummary(liveSummary)
+                }
+            }
+        }
+    }
+
+    private fun renderWeatherSeasonSummary(summary: WeatherSeasonSummary) {
+        sonHavaOzeti = summary
+        binding.tvWeatherHeadline.text = summary.headline
+        binding.tvWeatherAdvice.text = summary.compactAdvice
+        binding.tvWeatherBadge.text = summary.badgeText
+        if (summary.isOnlineLive) {
+            binding.tvWeatherBadge.setBackgroundResource(R.drawable.bg_badge_ok)
+            binding.tvWeatherBadge.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+        } else {
+            binding.tvWeatherBadge.setBackgroundResource(R.drawable.bg_pill_offline)
+            binding.tvWeatherBadge.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
+        }
+    }
+
+    private fun showWeatherSeasonDetailDialog() {
+        val summary = sonHavaOzeti ?: return
+        val w = summary.weather
+        val havaBloku = if (w != null) {
+            val zaman = DateFormatUtil.formatDateTime(w.fetchedAtMillis)
+            val kaynak = if (summary.isOnlineLive) "Canlı (Open-Meteo)" else "Önbellek (Çevrimdışı)"
+            "• Durum: ${summary.headline}\n" +
+                "• Nem: %${w.humidityPercent}  |  Kaynak: $kaynak ($zaman)\n" +
+                "• Saha Kontrolü: ${summary.fieldCheckAdvice}"
+        } else {
+            "• İnternet bağlantısı yok — çevrimdışı sezon takvimi gösteriliyor.\n" +
+                "• Saha Kontrolü: ${summary.fieldCheckAdvice}"
+        }
+
+        val mesaj = buildString {
+            appendLine("Bölge: ${summary.regionLabel}")
+            appendLine()
+            appendLine("Hava Koşulları (İsteğe Bağlı)")
+            appendLine(havaBloku)
+            appendLine()
+            appendLine("Dönem: ${summary.seasonTitle}")
+            appendLine("Bal & Nektar Önerisi:")
+            appendLine(summary.nectarAdvice)
+            appendLine()
+            appendLine("İlaçlama & Varroa Zamanı:")
+            append(summary.treatmentAdvice)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Saha Hava & Sezon Rehberi")
+            .setMessage(mesaj)
+            .setPositiveButton("Tamam", null)
+            .setNeutralButton("Bölge Seç") { _, _ ->
+                showRegionPickerDialog()
+            }
+            .setNegativeButton("Yenile") { _, _ ->
+                if (NetworkHelper.isOnline(this)) {
+                    Toast.makeText(this, "Hava durumu güncelleniyor...", Toast.LENGTH_SHORT).show()
+                    refreshWeatherSeasonCard(forceRefresh = true)
+                } else {
+                    Toast.makeText(
+                        this,
+                        "İnternet yok — çevrimdışı sezon rehberi aktif.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .show()
+    }
+
+    private fun showRegionPickerDialog() {
+        val regions = WeatherSeasonHelper.REGIONS
+        val labels = regions.map { it.label }.toTypedArray()
+        val currentIdx = regions.indexOfFirst { it.code == viewModel.seciliBolgeKodu }.coerceAtLeast(0)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Arılık Bölgesi Seçin")
+            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
+                val secilen = regions[which]
+                viewModel.seciliBolgeKodu = secilen.code
+                sonHavaKonumAnahtari = null
+                refreshWeatherSeasonCard(forceRefresh = true)
+                Toast.makeText(this, "Bölge: ${secilen.label}", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("İptal", null)
+            .show()
     }
 }

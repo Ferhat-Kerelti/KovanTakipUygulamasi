@@ -68,6 +68,14 @@ class KovanRepository(
             sessionManager.applySavedTheme()
         }
 
+    var havaDurumuOnerisiAcik: Boolean
+        get() = sessionManager.havaDurumuOnerisiAcik
+        set(value) { sessionManager.havaDurumuOnerisiAcik = value }
+
+    var seciliBolgeKodu: String
+        get() = sessionManager.seciliBolgeKodu
+        set(value) { sessionManager.seciliBolgeKodu = value }
+
     fun getProfilePhotoPath(): String? =
         sessionManager.getProfilePhotoPath(activeUserId())
 
@@ -386,6 +394,25 @@ class KovanRepository(
             BakimHatirlatmaScheduler.iptalEt(appContext, guncel.kovanId)
         }
         triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun kovanKonumGuncelle(kovanId: String, enlem: Double, boylam: Double) {
+        val mevcut = kovanDao.idIleGetir(kovanId) ?: return
+        val guncel = mevcut.copy(
+            enlem = enlem,
+            boylam = boylam,
+            senkronizeEdildiMi = false
+        )
+        kovanDao.guncelle(guncel)
+        triggerAutoSyncOrSchedule()
+    }
+
+    suspend fun tumKovanlariGetir(): List<KovanEntity> {
+        return kovanDao.kullaniciKovanlariniGetir(activeUserId())
+    }
+
+    suspend fun tumBakimlariGetir(): List<BakimKaydiEntity> {
+        return bakimKaydiDao.kullaniciBakimlariniGetir(activeUserId())
     }
 
     suspend fun kovanSiralamasiniKaydet(siraliKovanlar: List<KovanEntity>) {

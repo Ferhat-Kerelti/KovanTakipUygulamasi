@@ -49,6 +49,26 @@
                 android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnManualPinTop"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="Elle Pinle"
+            android:textColor="@color/amber_primary_dark"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/amber_light"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_location"
+            app:iconPadding="4dp"
+            app:iconSize="16dp"
+            app:iconTint="@color/amber_primary_dark" />
     </LinearLayout>
 
     <!-- Harita Alanı + Üstündeki Kontroller -->
@@ -150,7 +170,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Henüz GPS Konumlu Kovan Yok"
+                    android:text="Henüz Konumlu Kovan Yok"
                     android:textColor="@color/text_dark"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -159,9 +179,28 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Kovan eklerken veya düzenlerken 'GPS ile Al' ya da 'Haritadan Seç' butonunu kullanarak kovanlarınızı haritaya yerleştirebilirsiniz."
+                    android:text="GPS kapalıyken veya konum izni vermeden de kovanınızı haritaya dokunarak elle pinleyebilirsiniz."
                     android:textColor="@color/text_muted"
                     android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEmptyManualPin"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/amber_primary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="HARİTADAN ELLE PİNLE"
+                    android:textColor="@color/on_accent"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_location"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/on_accent" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -305,6 +344,7 @@
                 android:padding="16dp">
 
                 <TextView
+                    android:id="@+id/tvPickerTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Seçilen Kovan Konumu"
@@ -317,23 +357,49 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Haritada kovanın bulunduğu noktaya dokunun"
+                    android:text="Haritada kovanın bulunduğu noktaya dokunun (GPS gerekmez)"
                     android:textColor="@color/amber_primary_dark"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnConfirmLocation"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:backgroundTint="@color/amber_primary"
-                    android:enabled="false"
-                    android:text="BU KONUMU SEÇ"
-                    android:textColor="@color/on_accent"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="14dp" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCancelManualPin"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:layout_marginEnd="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="İptal"
+                        android:textColor="@color/text_dark"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        app:cornerRadius="14dp"
+                        app:strokeColor="@color/neutral_btn_stroke" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnConfirmLocation"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/amber_primary"
+                        android:enabled="false"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="BU KONUMU SEÇ"
+                        android:textColor="@color/on_accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="14dp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </FrameLayout>

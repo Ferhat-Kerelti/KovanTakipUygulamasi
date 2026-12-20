@@ -6,8 +6,12 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.ferhat.kovantakip.KovanTakipApp
+import com.ferhat.kovantakip.data.local.CsvExportHelper
+import com.ferhat.kovantakip.data.local.CsvExportResult
 import com.ferhat.kovantakip.model.KovanEntity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class KovanViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -56,6 +60,14 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
     var koyuTemaAcik: Boolean
         get() = repository.koyuTemaAcik
         set(value) { repository.koyuTemaAcik = value }
+
+    var havaDurumuOnerisiAcik: Boolean
+        get() = repository.havaDurumuOnerisiAcik
+        set(value) { repository.havaDurumuOnerisiAcik = value }
+
+    var seciliBolgeKodu: String
+        get() = repository.seciliBolgeKodu
+        set(value) { repository.seciliBolgeKodu = value }
 
     fun activeUserId(): String = repository.activeUserId()
     fun currentDisplayName(): String? = repository.currentDisplayName()
@@ -135,6 +147,13 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
     fun kovanHatirlatmaGuncelle(kovanId: String, periyotGun: Int, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.kovanHatirlatmaGuncelle(kovanId, periyotGun)
+            onDone()
+        }
+    }
+
+    fun kovanKonumGuncelle(kovanId: String, enlem: Double, boylam: Double, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.kovanKonumGuncelle(kovanId, enlem, boylam)
             onDone()
         }
     }
@@ -224,5 +243,37 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cikisYap() {
         repository.cikisYap()
+    }
+
+    fun exportHivesCsv(onResult: (Result<CsvExportResult>) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val kovanlar = repository.tumKovanlariGetir()
+                    if (kovanlar.isEmpty()) {
+                        throw IllegalStateException("Dışa aktarılacak kovan bulunamadı.")
+                    }
+                    val bakimlar = repository.tumBakimlariGetir()
+                    CsvExportHelper.exportHivesSummaryCsv(getApplication(), kovanlar, bakimlar)
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    fun exportHistoryCsv(onResult: (Result<CsvExportResult>) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val kovanlar = repository.tumKovanlariGetir()
+                    val bakimlar = repository.tumBakimlariGetir()
+                    if (bakimlar.isEmpty()) {
+                        throw IllegalStateException("Dışa aktarılacak bakım kaydı bulunamadı.")
+                    }
+                    CsvExportHelper.exportInspectionHistoryCsv(getApplication(), kovanlar, bakimlar)
+                }
+            }
+            onResult(result)
+        }
     }
 }

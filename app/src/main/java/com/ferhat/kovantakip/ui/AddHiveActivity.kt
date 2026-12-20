@@ -73,22 +73,28 @@ class AddHiveActivity : AppCompatActivity() {
                 this,
                 Manifest.permission.ACCESS_FINE_LOCATION
             )
-            if (permanentlyDenied) {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Konum İzni Gerekli")
-                    .setMessage("Kovanın GPS koordinatını almak için Uygulama Ayarları'ndan Konum iznini açabilirsiniz veya \"Haritadan Seç\" kullanabilirsiniz.")
-                    .setNegativeButton("İptal", null)
-                    .setPositiveButton("Ayarlara Git") { _, _ ->
-                        startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", packageName, null)
-                            }
-                        )
+            val dialog = MaterialAlertDialogBuilder(this)
+                .setTitle("GPS İzni Olmadan da Pinleyebilirsiniz")
+                .setMessage("Konum izni vermeden veya GPS kapalıyken haritada kovanın yerini dokunarak elle seçebilirsiniz.")
+                .setNegativeButton("İptal", null)
+                .setPositiveButton("Haritadan Elle Pinle") { _, _ ->
+                    val intent = Intent(this, ApiaryMapActivity::class.java).apply {
+                        putExtra(ApiaryMapActivity.EXTRA_PICK_MODE, true)
+                        enlem?.let { putExtra(ApiaryMapActivity.EXTRA_INIT_LAT, it) }
+                        boylam?.let { putExtra(ApiaryMapActivity.EXTRA_INIT_LNG, it) }
                     }
-                    .show()
-            } else {
-                Toast.makeText(this, "Konum izni verilmedi. Haritadan manuel seçebilirsiniz.", Toast.LENGTH_SHORT).show()
+                    mapPickerLauncher.launch(intent)
+                }
+            if (permanentlyDenied) {
+                dialog.setNeutralButton("Ayarlara Git") { _, _ ->
+                    startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", packageName, null)
+                        }
+                    )
+                }
             }
+            dialog.show()
         }
     }
 
@@ -398,11 +404,19 @@ class AddHiveActivity : AppCompatActivity() {
                 renderLocationState()
                 Toast.makeText(this, "GPS konumu alındı.", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(
-                    this,
-                    "GPS sinyali alınamadı. Konum servisini açın veya \"Haritadan Seç\" kullanın.",
-                    Toast.LENGTH_LONG
-                ).show()
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("GPS Sinyali Alınamadı")
+                    .setMessage("Konum servisi kapalı veya uydu sinyali zayıf. Kovanınızı haritaya dokunarak elle pinlemek ister misiniz?")
+                    .setNegativeButton("Kapat", null)
+                    .setPositiveButton("Haritadan Elle Pinle") { _, _ ->
+                        val intent = Intent(this, ApiaryMapActivity::class.java).apply {
+                            putExtra(ApiaryMapActivity.EXTRA_PICK_MODE, true)
+                            enlem?.let { putExtra(ApiaryMapActivity.EXTRA_INIT_LAT, it) }
+                            boylam?.let { putExtra(ApiaryMapActivity.EXTRA_INIT_LNG, it) }
+                        }
+                        mapPickerLauncher.launch(intent)
+                    }
+                    .show()
             }
         }
     }

@@ -38,6 +38,8 @@ class ApiaryMapActivity : AppCompatActivity() {
 
     private var pickMode: Boolean = false
     private var focusKovanId: String? = null
+    private var tumKovanlar: List<KovanEntity> = emptyList()
+    private var manualPinKovan: KovanEntity? = null
     private var selectedKovan: KovanEntity? = null
     private var pickedPoint: GeoPoint? = null
     private var pickerMarker: Marker? = null
@@ -55,22 +57,10 @@ class ApiaryMapActivity : AppCompatActivity() {
                 this,
                 Manifest.permission.ACCESS_FINE_LOCATION
             )
-            if (permanentlyDenied) {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Konum İzni Gerekli")
-                    .setMessage("GPS konumunuzu haritada göstermek için Uygulama Ayarları'ndan Konum iznini açabilirsiniz.")
-                    .setNegativeButton("İptal", null)
-                    .setPositiveButton("Ayarlara Git") { _, _ ->
-                        startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", packageName, null)
-                            }
-                        )
-                    }
-                    .show()
-            } else {
-                Toast.makeText(this, "Konum izni verilmedi. Haritadan manuel seçim yapabilirsiniz.", Toast.LENGTH_SHORT).show()
-            }
+            handleGpsUnavailable(
+                reason = "Konum izni verilmedi. GPS olmadan da haritada istediğiniz noktaya dokunarak kovanlarınızı elle pinleyebilirsiniz.",
+                showAppSettings = permanentlyDenied
+            )
         }
     }
 
@@ -120,50 +110,68 @@ class ApiaryMapActivity : AppCompatActivity() {
     }
 
     private fun setupUiMode() {
+        val eventsOverlay = MapEventsOverlay(object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                if (pickMode || manualPinKovan != null) {
+                    if (p != null) {
+                        setPickedLocation(p, animate = false)
+                    }
+                    return true
+                }
+                binding.cardSelectedHive.visibility = View.GONE
+                selectedKovan = null
+                return false
+            }
+
+            override fun longPressHelper(p: GeoPoint?): Boolean {
+                if ((pickMode || manualPinKovan != null) && p != null) {
+                    setPickedLocation(p, animate = false)
+                    return true
+                }
+                return false
+            }
+        })
+        binding.mapView.overlays.add(0, eventsOverlay)
+
         if (pickMode) {
             binding.tvMapTitle.text = "KOVAN KONUMU SEÇ"
-            binding.tvMapSubtitle.text = "Haritada dokunun veya sağ üstten GPS konumunuzu alın"
+            binding.tvMapSubtitle.text = "Haritada dokunun (GPS gerekmez) veya sağ üstten GPS alın"
+            binding.btnManualPinTop.visibility = View.GONE
             binding.cardLegend.visibility = View.GONE
             binding.cardSelectedHive.visibility = View.GONE
             binding.cardEmptyMap.visibility = View.GONE
             binding.cardPickerPanel.visibility = View.VISIBLE
-
-            val eventsOverlay = MapEventsOverlay(object : MapEventsReceiver {
-                override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
-                    if (p != null) {
-                        setPickedLocation(p, animate = false)
-                    }
-                    return true
-                }
-
-                override fun longPressHelper(p: GeoPoint?): Boolean {
-                    if (p != null) {
-                        setPickedLocation(p, animate = false)
-                    }
-                    return true
-                }
-            })
-            binding.mapView.overlays.add(0, eventsOverlay)
+            binding.btnCancelManualPin.visibility = View.GONE
+            binding.tvPickerTitle.text = "Seçilen Kovan Konumu"
+            binding.btnConfirmLocation.text = "BU KONUMU SEÇ"
         } else {
             binding.tvMapTitle.text = "ARILIK HARİTASI"
+            binding.btnManualPinTop.visibility = View.VISIBLE
             binding.cardLegend.visibility = View.VISIBLE
             binding.cardPickerPanel.visibility = View.GONE
-
-            val tapClearOverlay = MapEventsOverlay(object : MapEventsReceiver {
-                override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
-                    binding.cardSelectedHive.visibility = View.GONE
-                    selectedKovan = null
-                    return false
-                }
-
-                override fun longPressHelper(p: GeoPoint?): Boolean = false
-            })
-            binding.mapView.overlays.add(0, tapClearOverlay)
         }
     }
 
     private fun setupListeners() {
-        binding.btnBack.setOnClickListener { finish() }
+        binding.btnBack.setOnClickListener {
+            if (manualPinKovan != null) {
+                exitManualPinMode()
+            } else {
+                finish()
+            }
+        }
+
+        binding.btnManualPinTop.setOnClickListener {
+            showSelectHiveToManualPinDialog()
+        }
+
+        binding.btnEmptyManualPin.setOnClickListener {
+            showSelectHiveToManualPinDialog()
+        }
+
+        binding.btnCancelManualPin.setOnClickListener {
+            exitManualPinMode()
+        }
 
         binding.fabMyLocation.setOnClickListener {
             if (LocationHelper.hasLocationPermission(this)) {
@@ -203,21 +211,128 @@ class ApiaryMapActivity : AppCompatActivity() {
 
         binding.btnConfirmLocation.setOnClickListener {
             val point = pickedPoint ?: return@setOnClickListener
-            setResult(
-                RESULT_OK,
-                Intent().apply {
-                    putExtra(RESULT_LAT, point.latitude)
-                    putExtra(RESULT_LNG, point.longitude)
+            if (pickMode) {
+                setResult(
+                    RESULT_OK,
+                    Intent().apply {
+                        putExtra(RESULT_LAT, point.latitude)
+                        putExtra(RESULT_LNG, point.longitude)
+                    }
+                )
+                finish()
+            } else {
+                val target = manualPinKovan ?: return@setOnClickListener
+                binding.btnConfirmLocation.isEnabled = false
+                viewModel.kovanKonumGuncelle(target.kovanId, point.latitude, point.longitude) {
+                    if (isFinishing || isDestroyed) return@kovanKonumGuncelle
+                    focusKovanId = target.kovanId
+                    initialCentered = false
+                    exitManualPinMode()
+                    Toast.makeText(
+                        this,
+                        "${target.kovanNoAdi} konumu haritadan elle kaydedildi.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-            )
-            finish()
+            }
         }
     }
 
     private fun observeHives() {
         viewModel.kovanlar.observe(this) { kovanList ->
-            renderHiveMarkers(kovanList)
+            tumKovanlar = kovanList
+            if (manualPinKovan == null) {
+                renderHiveMarkers(kovanList)
+            }
         }
+    }
+
+    private fun showSelectHiveToManualPinDialog() {
+        if (tumKovanlar.isEmpty()) {
+            Toast.makeText(this, "Henüz kovan yok. Önce ana sayfadan bir kovan ekleyin.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val sirali = tumKovanlar.sortedBy { if (it.konumVarMi()) 1 else 0 }
+        val etiketler = sirali.map { kovan ->
+            if (kovan.konumVarMi()) {
+                "${kovan.kovanNoAdi}  (Konumlu • Güncelle)"
+            } else {
+                "${kovan.kovanNoAdi}  (Konumsuz)"
+            }
+        }.toTypedArray()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Haritadan Elle Pinle")
+            .setItems(etiketler) { _, index ->
+                enterManualPinMode(sirali[index])
+            }
+            .setNegativeButton("İptal", null)
+            .show()
+    }
+
+    private fun enterManualPinMode(kovan: KovanEntity) {
+        manualPinKovan = kovan
+        selectedKovan = null
+        binding.btnManualPinTop.visibility = View.GONE
+        binding.cardEmptyMap.visibility = View.GONE
+        binding.cardSelectedHive.visibility = View.GONE
+        binding.cardPickerPanel.visibility = View.VISIBLE
+        binding.btnCancelManualPin.visibility = View.VISIBLE
+
+        binding.tvMapTitle.text = "HARİTADAN ELLE PİNLE"
+        binding.tvMapSubtitle.text = "${kovan.kovanNoAdi} için haritada dokunun (GPS gerekmez)"
+        binding.tvPickerTitle.text = "${kovan.kovanNoAdi} • Elle Konum Pinle"
+        binding.btnConfirmLocation.text = "KONUMU KAYDET"
+
+        val lat = kovan.enlem
+        val lng = kovan.boylam
+        if (lat != null && lng != null) {
+            setPickedLocation(GeoPoint(lat, lng), animate = true)
+        } else {
+            pickerMarker?.let { binding.mapView.overlays.remove(it) }
+            pickerMarker = null
+            pickedPoint = null
+            binding.tvPickedCoords.text = "Haritada ${kovan.kovanNoAdi} noktasına dokunun (GPS gerekmez)"
+            binding.btnConfirmLocation.isEnabled = false
+            binding.mapView.invalidate()
+        }
+    }
+
+    private fun exitManualPinMode() {
+        pickerMarker?.let { binding.mapView.overlays.remove(it) }
+        pickerMarker = null
+        pickedPoint = null
+        manualPinKovan = null
+
+        binding.cardPickerPanel.visibility = View.GONE
+        binding.btnCancelManualPin.visibility = View.GONE
+        binding.btnManualPinTop.visibility = View.VISIBLE
+        binding.tvMapTitle.text = "ARILIK HARİTASI"
+        renderHiveMarkers(tumKovanlar)
+    }
+
+    private fun handleGpsUnavailable(reason: String, showAppSettings: Boolean) {
+        if (pickMode || manualPinKovan != null) {
+            Toast.makeText(this, reason, Toast.LENGTH_LONG).show()
+            return
+        }
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle("GPS Kapalı veya İzin Yok")
+            .setMessage(reason)
+            .setNegativeButton("Kapat", null)
+            .setPositiveButton("Haritadan Elle Pinle") { _, _ ->
+                showSelectHiveToManualPinDialog()
+            }
+        if (showAppSettings) {
+            builder.setNeutralButton("Ayarlara Git") { _, _ ->
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", packageName, null)
+                    }
+                )
+            }
+        }
+        builder.show()
     }
 
     private fun renderHiveMarkers(kovanlar: List<KovanEntity>) {
@@ -359,18 +474,17 @@ class ApiaryMapActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@fetchCurrentLocation
             if (loc != null) {
                 val gp = GeoPoint(loc.latitude, loc.longitude)
-                if (pickMode) {
+                if (pickMode || manualPinKovan != null) {
                     setPickedLocation(gp, animate = true)
                 } else {
                     binding.mapView.controller.setZoom(15.5)
                     binding.mapView.controller.animateTo(gp)
                 }
             } else {
-                Toast.makeText(
-                    this,
-                    "GPS sinyali alınamadı. Konum servisinin açık olduğundan emin olun veya haritadan dokunun.",
-                    Toast.LENGTH_LONG
-                ).show()
+                handleGpsUnavailable(
+                    reason = "GPS sinyali alınamadı veya konum servisi kapalı. Haritadan istediğiniz noktaya dokunarak kovanınızı elle pinleyebilirsiniz.",
+                    showAppSettings = false
+                )
             }
         }
     }

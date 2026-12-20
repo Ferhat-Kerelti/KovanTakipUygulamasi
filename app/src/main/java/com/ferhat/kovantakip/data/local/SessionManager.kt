@@ -49,6 +49,14 @@ class SessionManager(context: Context) {
         get() = prefs.getBoolean(KEY_KOYU_TEMA, false)
         set(value) = prefs.edit().putBoolean(KEY_KOYU_TEMA, value).apply()
 
+    var havaDurumuOnerisiAcik: Boolean
+        get() = prefs.getBoolean(KEY_HAVA_DURUMU_ONERISI, true)
+        set(value) = prefs.edit().putBoolean(KEY_HAVA_DURUMU_ONERISI, value).apply()
+
+    var seciliBolgeKodu: String
+        get() = prefs.getString(KEY_SECILI_BOLGE, "AUTO") ?: "AUTO"
+        set(value) = prefs.edit().putString(KEY_SECILI_BOLGE, value).apply()
+
     fun applySavedTheme() {
         val mode = if (koyuTemaAcik) {
             AppCompatDelegate.MODE_NIGHT_YES
@@ -150,6 +158,8 @@ class SessionManager(context: Context) {
         private const val KEY_VARSAYILAN_MAKS_CERCEVE = "pref_varsayilan_maks_cerceve"
         private const val KEY_OTOMATIK_YEDEKLEME = "pref_otomatik_yedekleme"
         private const val KEY_KOYU_TEMA = "pref_koyu_tema"
+        private const val KEY_HAVA_DURUMU_ONERISI = "pref_hava_durumu_onerisi"
+        private const val KEY_SECILI_BOLGE = "pref_secili_bolge"
         private const val PROFILE_PHOTO_PREFIX = "profile_photo_"
         private const val DISPLAY_NAME_PREFIX = "display_name_"
         private const val CRED_PASS_PREFIX = "local_pass_"

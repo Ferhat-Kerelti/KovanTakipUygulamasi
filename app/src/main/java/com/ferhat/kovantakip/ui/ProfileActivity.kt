@@ -20,6 +20,8 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.ferhat.kovantakip.R
+import com.ferhat.kovantakip.data.local.CsvExportHelper
+import com.ferhat.kovantakip.data.local.CsvExportResult
 import com.ferhat.kovantakip.databinding.ActivityProfileBinding
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
 import com.google.android.material.button.MaterialButton
@@ -32,11 +34,29 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProfileBinding
     private val viewModel: KovanViewModel by viewModels()
 
+    private var pendingCsvToSave: CsvExportResult? = null
+
     private val photoPickerLauncher = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             savePickedProfilePhoto(uri)
+        }
+    }
+
+    private val saveCsvDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { targetUri ->
+        val export = pendingCsvToSave
+        pendingCsvToSave = null
+        if (targetUri != null && export != null) {
+            val ok = CsvExportHelper.copyToUri(this, export.file, targetUri)
+            val msg = if (ok) {
+                "${export.fileName} cihaza kaydedildi."
+            } else {
+                "Dosya kaydedilemedi."
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -172,6 +192,18 @@ class ProfileActivity : AppCompatActivity() {
         binding.tvVarsayilanKap.text = "$seciliKap Çerçeve"
         binding.btnKapAzalt.isEnabled = seciliKap > 10
         binding.btnKapAzalt.alpha = if (seciliKap > 10) 1.0f else 0.45f
+
+        binding.switchWeatherAdvice.setOnCheckedChangeListener(null)
+        binding.switchWeatherAdvice.isChecked = viewModel.havaDurumuOnerisiAcik
+        binding.switchWeatherAdvice.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.havaDurumuOnerisiAcik = isChecked
+            val msg = if (isChecked) {
+                "Hava ve sezon önerisi açıldı (yalnızca internet varken canlı hava çeker)."
+            } else {
+                "Hava ve sezon önerisi kapatıldı."
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun styleOptionButton(button: MaterialButton, selected: Boolean) {
@@ -252,6 +284,34 @@ class ProfileActivity : AppCompatActivity() {
         binding.btnKapArtir.setOnClickListener {
             val yeni = viewModel.varsayilanMaksCerceve + 10
             selectKapasite(yeni)
+        }
+
+        binding.btnExportHivesCsv.setOnClickListener {
+            binding.btnExportHivesCsv.isEnabled = false
+            viewModel.exportHivesCsv { result ->
+                if (isFinishing || isDestroyed) return@exportHivesCsv
+                binding.btnExportHivesCsv.isEnabled = true
+                result.fold(
+                    onSuccess = { showCsvExportReadyDialog(it) },
+                    onFailure = {
+                        Toast.makeText(this, it.message ?: "CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
+                    }
+                )
+            }
+        }
+
+        binding.btnExportHistoryCsv.setOnClickListener {
+            binding.btnExportHistoryCsv.isEnabled = false
+            viewModel.exportHistoryCsv { result ->
+                if (isFinishing || isDestroyed) return@exportHistoryCsv
+                binding.btnExportHistoryCsv.isEnabled = true
+                result.fold(
+                    onSuccess = { showCsvExportReadyDialog(it) },
+                    onFailure = {
+                        Toast.makeText(this, it.message ?: "Bakım geçmişi CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
+                    }
+                )
+            }
         }
 
         binding.btnPrivacyPolicy.setOnClickListener {
@@ -405,6 +465,40 @@ class ProfileActivity : AppCompatActivity() {
         viewModel.varsayilanMaksCerceve = kapasite
         renderPreferences()
         Toast.makeText(this, "Yeni kovan varsayılan kapasitesi $kapasite çerçeve yapıldı.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showCsvExportReadyDialog(export: CsvExportResult) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("${export.reportTitle} Hazır")
+            .setMessage(
+                "Dosya: ${export.fileName}\n" +
+                    "Kayıt sayısı: ${export.rowCount} satır\n\n" +
+                    "UTF-8 Excel uyumlu CSV dosyası internetsiz olarak oluşturuldu. Paylaşabilir veya doğrudan telefonunuza kaydedebilirsiniz."
+            )
+            .setNegativeButton("Kapat", null)
+            .setNeutralButton("Telefona Kaydet") { _, _ ->
+                pendingCsvToSave = export
+                saveCsvDocumentLauncher.launch(export.fileName)
+            }
+            .setPositiveButton("Paylaş") { _, _ ->
+                shareCsvFile(export)
+            }
+            .show()
+    }
+
+    private fun shareCsvFile(export: CsvExportResult) {
+        try {
+            val uri = CsvExportHelper.getShareUri(this, export.file)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/csv"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Kovan Takip - ${export.reportTitle}")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(shareIntent, "${export.reportTitle} Paylaş"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Paylaşım uygulaması bulunamadı. 'Telefona Kaydet' seçeneğini kullanabilirsiniz.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun observeData() {
