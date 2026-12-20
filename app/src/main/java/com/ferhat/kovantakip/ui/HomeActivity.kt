@@ -10,8 +10,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.Toast
 import java.io.File
 import java.util.Locale
@@ -480,7 +483,7 @@ class HomeActivity : AppCompatActivity() {
         // Önce anında çevrimdışı özeti çiz (sıfır bekleme, offline kısıtına %100 uyum)
         val offlineSummary = WeatherSeasonHelper.buildOfflineSummary(
             context = this,
-            selectedRegionCode = bolge,
+            selectedCode = bolge,
             hiveLat = ilkKonumlu?.enlem,
             hiveLng = ilkKonumlu?.boylam
         )
@@ -491,7 +494,7 @@ class HomeActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val liveSummary = WeatherSeasonHelper.fetchOrBuildSummary(
                     context = this@HomeActivity,
-                    selectedRegionCode = bolge,
+                    selectedCode = bolge,
                     hiveLat = ilkKonumlu?.enlem,
                     hiveLng = ilkKonumlu?.boylam,
                     forceRefresh = forceRefresh
@@ -532,13 +535,14 @@ class HomeActivity : AppCompatActivity() {
         }
 
         val mesaj = buildString {
-            appendLine("Bölge: ${summary.regionLabel}")
+            appendLine("Şehir / Konum: ${summary.cityLabel}")
+            appendLine("Arıcılık Bölgesi: ${summary.regionLabel}")
             appendLine()
-            appendLine("Hava Koşulları (İsteğe Bağlı)")
+            appendLine("Hava Koşulları (Şehre Göre, İsteğe Bağlı)")
             appendLine(havaBloku)
             appendLine()
             appendLine("Dönem: ${summary.seasonTitle}")
-            appendLine("Bal & Nektar Önerisi:")
+            appendLine("Bölgesel Bal & Nektar Önerisi:")
             appendLine(summary.nectarAdvice)
             appendLine()
             appendLine("İlaçlama & Varroa Zamanı:")
@@ -549,8 +553,8 @@ class HomeActivity : AppCompatActivity() {
             .setTitle("Saha Hava & Sezon Rehberi")
             .setMessage(mesaj)
             .setPositiveButton("Tamam", null)
-            .setNeutralButton("Bölge Seç") { _, _ ->
-                showRegionPickerDialog()
+            .setNeutralButton("Şehir Seç") { _, _ ->
+                showCityPickerDialog()
             }
             .setNegativeButton("Yenile") { _, _ ->
                 if (NetworkHelper.isOnline(this)) {
@@ -567,22 +571,70 @@ class HomeActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showRegionPickerDialog() {
-        val regions = WeatherSeasonHelper.REGIONS
-        val labels = regions.map { it.label }.toTypedArray()
-        val currentIdx = regions.indexOfFirst { it.code == viewModel.seciliBolgeKodu }.coerceAtLeast(0)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Arılık Bölgesi Seçin")
-            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
-                val secilen = regions[which]
-                viewModel.seciliBolgeKodu = secilen.code
-                sonHavaKonumAnahtari = null
-                refreshWeatherSeasonCard(forceRefresh = true)
-                Toast.makeText(this, "Bölge: ${secilen.label}", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
+    private fun showCityPickerDialog() {
+        val tr = Locale.forLanguageTag("tr-TR")
+        val allOptions = buildList {
+            add(Pair(WeatherSeasonHelper.CODE_AUTO, "Otomatik (Kovan GPS Konumu)"))
+            WeatherSeasonHelper.CITIES.forEach { c ->
+                add(Pair(c.code, "${c.name}  •  ${c.regionLabel}"))
             }
+        }
+        val filtered = allOptions.toMutableList()
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_list_item_1,
+            filtered.map { it.second }.toMutableList()
+        )
+
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val searchInput = EditText(this).apply {
+            hint = "İl ara (örn: Muğla, Ordu, Erzurum...)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            imeHintLocales = LocaleList.forLanguageTags("tr-TR")
+            setSingleLine(true)
+        }
+        val listView = ListView(this).apply {
+            this.adapter = adapter
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (340 * resources.displayMetrics.density).toInt()
+            )
+        }
+
+        searchInput.doAfterTextChanged { text ->
+            val q = text?.toString()?.trim()?.lowercase(tr).orEmpty()
+            filtered.clear()
+            filtered.addAll(
+                if (q.isBlank()) allOptions
+                else allOptions.filter { it.second.lowercase(tr).contains(q) }
+            )
+            adapter.clear()
+            adapter.addAll(filtered.map { it.second })
+            adapter.notifyDataSetChanged()
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(searchInput)
+            addView(listView)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Şehir Seçin (81 İl)")
+            .setView(container)
             .setNegativeButton("İptal", null)
-            .show()
+            .create()
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val picked = filtered.getOrNull(position) ?: return@setOnItemClickListener
+            viewModel.seciliBolgeKodu = picked.first
+            sonHavaKonumAnahtari = null
+            refreshWeatherSeasonCard(forceRefresh = true)
+            Toast.makeText(this, "Seçilen şehir: ${picked.second.substringBefore("  •")}", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 }

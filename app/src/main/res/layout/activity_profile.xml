@@ -640,7 +640,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Offline kısıtını bozmaz; internet varken bölgesel hava ve bal/ilaçlama önerisi sunar"
+                                android:text="Offline kısıtını bozmaz; internet varken şehre göre hava ve bölgesel bal/ilaçlama önerisi sunar"
                                 android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
                         </LinearLayout>

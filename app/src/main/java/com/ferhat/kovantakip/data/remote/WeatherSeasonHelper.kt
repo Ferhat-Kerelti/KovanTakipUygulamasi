@@ -9,11 +9,13 @@ import java.net.URL
 import java.util.Calendar
 import java.util.Locale
 
-data class BeekeepingRegion(
+data class BeekeepingCity(
     val code: String,
-    val label: String,
-    val defaultLat: Double,
-    val defaultLng: Double
+    val name: String,
+    val regionCode: String,
+    val regionLabel: String,
+    val lat: Double,
+    val lng: Double
 )
 
 data class LiveWeatherData(
@@ -23,10 +25,12 @@ data class LiveWeatherData(
     val precipitationMm: Double,
     val weatherCode: Int,
     val fetchedAtMillis: Long,
-    val fromCache: Boolean
+    val fromCache: Boolean,
+    val cachedCityKey: String
 )
 
 data class WeatherSeasonSummary(
+    val cityLabel: String,
     val regionLabel: String,
     val isOnlineLive: Boolean,
     val weather: LiveWeatherData?,
@@ -40,12 +44,13 @@ data class WeatherSeasonSummary(
 )
 
 /**
- * İsteğe bağlı hava durumu ve bölgesel arıcılık sezon/ilaçlama rehberi.
+ * İsteğe bağlı şehre/konuma göre hava durumu ve bölgesel arıcılık sezon/ilaçlama rehberi.
  *
  * Offline-First kuralını asla bozmaz:
  * - İnternet yokken hiçbir ağ çağrısı yapmaz; tamamen çevrimdışı aylık/bölgesel arıcılık rehberi sunar.
- * - İnternet varken ücretsiz ve API anahtarı gerektirmeyen Open-Meteo'dan anlık hava bilgisini çeker
- *   ve cihazda önbelleğe alır.
+ * - İnternet varken ücretsiz ve API anahtarı gerektirmeyen Open-Meteo'dan seçilen ilin (veya kovan GPS
+ *   konumunun) anlık hava bilgisini çeker ve cihazda önbelleğe alır.
+ * - Bal mevsimi ve Varroa ilaçlama zamanı önerisi seçilen ilin ait olduğu arıcılık iklim bölgesine göre üretilir.
  */
 object WeatherSeasonHelper {
 
@@ -56,31 +61,148 @@ object WeatherSeasonHelper {
     private const val KEY_PRECIP = "precip_mm"
     private const val KEY_WCODE = "weather_code"
     private const val KEY_TIME = "fetched_at"
-    private const val KEY_REGION = "region_label"
+    private const val KEY_CITY_KEY = "city_key"
     private const val CACHE_TTL_MS = 20 * 60 * 1000L // 20 dk taze önbellek
     private const val MAX_OFFLINE_CACHE_MS = 24 * 60 * 60 * 1000L // 24 saat offline son bilinen hava
 
-    val REGIONS: List<BeekeepingRegion> = listOf(
-        BeekeepingRegion("AUTO", "Otomatik (Kovan Konumu / Türkiye)", 39.9334, 32.8597),
-        BeekeepingRegion("MARMARA", "Marmara Bölgesi", 40.7667, 29.9167),
-        BeekeepingRegion("EGE_AKDENIZ", "Ege & Akdeniz Kıyıları", 38.4237, 27.1428),
-        BeekeepingRegion("KARADENIZ", "Karadeniz Bölgesi", 41.0027, 39.7168),
-        BeekeepingRegion("IC_ANADOLU", "İç Anadolu Bölgesi", 39.9334, 32.8597),
-        BeekeepingRegion("DOGU_ANADOLU", "Doğu Anadolu Yaylaları", 39.9043, 41.2679),
-        BeekeepingRegion("GUNEYDOGU", "Güneydoğu Anadolu", 37.9144, 40.2306)
+    const val CODE_AUTO = "AUTO"
+
+    private const val REG_MARMARA = "MARMARA"
+    private const val REG_EGE_AKDENIZ = "EGE_AKDENIZ"
+    private const val REG_KARADENIZ = "KARADENIZ"
+    private const val REG_IC_ANADOLU = "IC_ANADOLU"
+    private const val REG_DOGU_ANADOLU = "DOGU_ANADOLU"
+    private const val REG_GUNEYDOGU = "GUNEYDOGU"
+
+    private fun regionName(code: String): String = when (code) {
+        REG_MARMARA -> "Marmara"
+        REG_EGE_AKDENIZ -> "Ege & Akdeniz"
+        REG_KARADENIZ -> "Karadeniz"
+        REG_IC_ANADOLU -> "İç Anadolu"
+        REG_DOGU_ANADOLU -> "Doğu Anadolu"
+        REG_GUNEYDOGU -> "Güneydoğu Anadolu"
+        else -> "Türkiye Geneli"
+    }
+
+    private fun city(name: String, region: String, lat: Double, lng: Double): BeekeepingCity {
+        val code = name
+            .uppercase(Locale.forLanguageTag("tr-TR"))
+            .replace('Ç', 'C').replace('Ğ', 'G').replace('İ', 'I').replace('I', 'I')
+            .replace('Ö', 'O').replace('Ş', 'S').replace('Ü', 'U')
+        return BeekeepingCity(
+            code = code,
+            name = name,
+            regionCode = region,
+            regionLabel = regionName(region),
+            lat = lat,
+            lng = lng
+        )
+    }
+
+    /** Türkiye'nin 81 ili (alfabetik, gerçek merkez koordinatları ve arıcılık iklim bölgesiyle). */
+    val CITIES: List<BeekeepingCity> = listOf(
+        city("Adana", REG_EGE_AKDENIZ, 37.0000, 35.3213),
+        city("Adıyaman", REG_GUNEYDOGU, 37.7648, 38.2786),
+        city("Afyonkarahisar", REG_IC_ANADOLU, 38.7507, 30.5567),
+        city("Ağrı", REG_DOGU_ANADOLU, 39.7191, 43.0503),
+        city("Aksaray", REG_IC_ANADOLU, 38.3687, 34.0370),
+        city("Amasya", REG_KARADENIZ, 40.6499, 35.8353),
+        city("Ankara", REG_IC_ANADOLU, 39.9334, 32.8597),
+        city("Antalya", REG_EGE_AKDENIZ, 36.8969, 30.7133),
+        city("Ardahan", REG_DOGU_ANADOLU, 41.1105, 42.7022),
+        city("Artvin", REG_KARADENIZ, 41.1828, 41.8183),
+        city("Aydın", REG_EGE_AKDENIZ, 37.8560, 27.8416),
+        city("Balıkesir", REG_MARMARA, 39.6484, 27.8826),
+        city("Bartın", REG_KARADENIZ, 41.6344, 32.3375),
+        city("Batman", REG_GUNEYDOGU, 37.8812, 41.1351),
+        city("Bayburt", REG_KARADENIZ, 40.2552, 40.2249),
+        city("Bilecik", REG_MARMARA, 40.1451, 29.9799),
+        city("Bingöl", REG_DOGU_ANADOLU, 38.8855, 40.4966),
+        city("Bitlis", REG_DOGU_ANADOLU, 38.4006, 42.1095),
+        city("Bolu", REG_KARADENIZ, 40.7350, 31.6061),
+        city("Burdur", REG_EGE_AKDENIZ, 37.7203, 30.2908),
+        city("Bursa", REG_MARMARA, 40.1885, 29.0610),
+        city("Çanakkale", REG_MARMARA, 40.1553, 26.4142),
+        city("Çankırı", REG_IC_ANADOLU, 40.6013, 33.6134),
+        city("Çorum", REG_KARADENIZ, 40.5506, 34.9556),
+        city("Denizli", REG_EGE_AKDENIZ, 37.7765, 29.0864),
+        city("Diyarbakır", REG_GUNEYDOGU, 37.9144, 40.2306),
+        city("Düzce", REG_KARADENIZ, 40.8438, 31.1565),
+        city("Edirne", REG_MARMARA, 41.6771, 26.5557),
+        city("Elazığ", REG_DOGU_ANADOLU, 38.6810, 39.2264),
+        city("Erzincan", REG_DOGU_ANADOLU, 39.7500, 39.5000),
+        city("Erzurum", REG_DOGU_ANADOLU, 39.9043, 41.2679),
+        city("Eskişehir", REG_IC_ANADOLU, 39.7767, 30.5206),
+        city("Gaziantep", REG_GUNEYDOGU, 37.0662, 37.3833),
+        city("Giresun", REG_KARADENIZ, 40.9128, 38.3895),
+        city("Gümüşhane", REG_KARADENIZ, 40.4603, 39.4814),
+        city("Hakkari", REG_DOGU_ANADOLU, 37.5833, 43.7333),
+        city("Hatay", REG_EGE_AKDENIZ, 36.2023, 36.1613),
+        city("Iğdır", REG_DOGU_ANADOLU, 39.9167, 44.0333),
+        city("Isparta", REG_EGE_AKDENIZ, 37.7648, 30.5566),
+        city("İstanbul", REG_MARMARA, 41.0082, 28.9784),
+        city("İzmir", REG_EGE_AKDENIZ, 38.4237, 27.1428),
+        city("Kahramanmaraş", REG_EGE_AKDENIZ, 37.5858, 36.9371),
+        city("Karabük", REG_KARADENIZ, 41.2061, 32.6204),
+        city("Karaman", REG_IC_ANADOLU, 37.1759, 33.2287),
+        city("Kars", REG_DOGU_ANADOLU, 40.6013, 43.0975),
+        city("Kastamonu", REG_KARADENIZ, 41.3887, 33.7827),
+        city("Kayseri", REG_IC_ANADOLU, 38.7312, 35.4787),
+        city("Kilis", REG_GUNEYDOGU, 36.7184, 37.1212),
+        city("Kırıkkale", REG_IC_ANADOLU, 39.8468, 33.5153),
+        city("Kırklareli", REG_MARMARA, 41.7333, 27.2167),
+        city("Kırşehir", REG_IC_ANADOLU, 39.1425, 34.1709),
+        city("Kocaeli", REG_MARMARA, 40.7667, 29.9167),
+        city("Konya", REG_IC_ANADOLU, 37.8746, 32.4932),
+        city("Kütahya", REG_EGE_AKDENIZ, 39.4167, 29.9833),
+        city("Malatya", REG_DOGU_ANADOLU, 38.3552, 38.3095),
+        city("Manisa", REG_EGE_AKDENIZ, 38.6191, 27.4289),
+        city("Mardin", REG_GUNEYDOGU, 37.3212, 40.7245),
+        city("Mersin", REG_EGE_AKDENIZ, 36.8121, 34.6415),
+        city("Muğla", REG_EGE_AKDENIZ, 37.2153, 28.3636),
+        city("Muş", REG_DOGU_ANADOLU, 38.7432, 41.5064),
+        city("Nevşehir", REG_IC_ANADOLU, 38.6244, 34.7239),
+        city("Niğde", REG_IC_ANADOLU, 37.9667, 34.6833),
+        city("Ordu", REG_KARADENIZ, 40.9839, 37.8764),
+        city("Osmaniye", REG_EGE_AKDENIZ, 37.0742, 36.2478),
+        city("Rize", REG_KARADENIZ, 41.0201, 40.5234),
+        city("Sakarya", REG_MARMARA, 40.7569, 30.3781),
+        city("Samsun", REG_KARADENIZ, 41.2867, 36.3300),
+        city("Şanlıurfa", REG_GUNEYDOGU, 37.1591, 38.7969),
+        city("Siirt", REG_GUNEYDOGU, 37.9333, 41.9500),
+        city("Sinop", REG_KARADENIZ, 42.0231, 35.1531),
+        city("Şırnak", REG_GUNEYDOGU, 37.5164, 42.4611),
+        city("Sivas", REG_IC_ANADOLU, 39.7477, 37.0179),
+        city("Tekirdağ", REG_MARMARA, 40.9833, 27.5167),
+        city("Tokat", REG_KARADENIZ, 40.3167, 36.5500),
+        city("Trabzon", REG_KARADENIZ, 41.0027, 39.7168),
+        city("Tunceli", REG_DOGU_ANADOLU, 39.1079, 39.5401),
+        city("Uşak", REG_EGE_AKDENIZ, 38.6823, 29.4082),
+        city("Van", REG_DOGU_ANADOLU, 38.4891, 43.4089),
+        city("Yalova", REG_MARMARA, 40.6500, 29.2667),
+        city("Yozgat", REG_IC_ANADOLU, 39.8181, 34.8147),
+        city("Zonguldak", REG_KARADENIZ, 41.4564, 31.7987)
+    )
+
+    private data class ResolvedLocation(
+        val cacheKey: String,
+        val cityLabel: String,
+        val regionCode: String,
+        val regionLabel: String,
+        val lat: Double,
+        val lng: Double
     )
 
     fun buildOfflineSummary(
         context: Context,
-        selectedRegionCode: String,
+        selectedCode: String,
         hiveLat: Double?,
         hiveLng: Double?
     ): WeatherSeasonSummary {
-        val resolved = resolveRegion(selectedRegionCode, hiveLat, hiveLng)
-        val cached = loadCachedWeather(context, allowStaleForOffline = true)
+        val loc = resolveLocation(selectedCode, hiveLat, hiveLng)
+        val cached = loadCachedWeather(context, loc.cacheKey, allowStaleForOffline = true)
         return composeSummary(
-            regionCode = resolved.first,
-            regionLabel = resolved.second,
+            loc = loc,
             weather = cached,
             isOnlineLive = false
         )
@@ -88,101 +210,115 @@ object WeatherSeasonHelper {
 
     suspend fun fetchOrBuildSummary(
         context: Context,
-        selectedRegionCode: String,
+        selectedCode: String,
         hiveLat: Double?,
         hiveLng: Double?,
         forceRefresh: Boolean = false
     ): WeatherSeasonSummary = withContext(Dispatchers.IO) {
-        val resolved = resolveRegion(selectedRegionCode, hiveLat, hiveLng)
-        val regionCode = resolved.first
-        val regionLabel = resolved.second
-        val targetLat = resolved.third.first
-        val targetLng = resolved.third.second
+        val loc = resolveLocation(selectedCode, hiveLat, hiveLng)
 
         if (!NetworkHelper.isOnline(context)) {
-            val cached = loadCachedWeather(context, allowStaleForOffline = true)
+            val cached = loadCachedWeather(context, loc.cacheKey, allowStaleForOffline = true)
             return@withContext composeSummary(
-                regionCode = regionCode,
-                regionLabel = regionLabel,
+                loc = loc,
                 weather = cached,
                 isOnlineLive = false
             )
         }
 
         if (!forceRefresh) {
-            val freshCache = loadCachedWeather(context, allowStaleForOffline = false)
+            val freshCache = loadCachedWeather(context, loc.cacheKey, allowStaleForOffline = false)
             if (freshCache != null) {
                 return@withContext composeSummary(
-                    regionCode = regionCode,
-                    regionLabel = regionLabel,
+                    loc = loc,
                     weather = freshCache,
                     isOnlineLive = true
                 )
             }
         }
 
-        val fetched = fetchOpenMeteo(targetLat, targetLng)
+        val fetched = fetchOpenMeteo(loc.lat, loc.lng, loc.cacheKey)
         if (fetched != null) {
-            saveCachedWeather(context, fetched, regionLabel)
+            saveCachedWeather(context, fetched)
             composeSummary(
-                regionCode = regionCode,
-                regionLabel = regionLabel,
+                loc = loc,
                 weather = fetched,
                 isOnlineLive = true
             )
         } else {
-            val cached = loadCachedWeather(context, allowStaleForOffline = true)
+            val cached = loadCachedWeather(context, loc.cacheKey, allowStaleForOffline = true)
             composeSummary(
-                regionCode = regionCode,
-                regionLabel = regionLabel,
+                loc = loc,
                 weather = cached,
                 isOnlineLive = false
             )
         }
     }
 
-    private fun resolveRegion(
+    private fun resolveLocation(
         selectedCode: String,
         hiveLat: Double?,
         hiveLng: Double?
-    ): Triple<String, String, Pair<Double, Double>> {
-        if (selectedCode != "AUTO") {
-            val found = REGIONS.firstOrNull { it.code == selectedCode }
-            if (found != null) {
-                val lat = hiveLat ?: found.defaultLat
-                val lng = hiveLng ?: found.defaultLng
-                return Triple(found.code, found.label, Pair(lat, lng))
+    ): ResolvedLocation {
+        if (selectedCode != CODE_AUTO) {
+            val foundCity = CITIES.firstOrNull { it.code == selectedCode }
+            if (foundCity != null) {
+                return ResolvedLocation(
+                    cacheKey = "CITY_${foundCity.code}",
+                    cityLabel = foundCity.name,
+                    regionCode = foundCity.regionCode,
+                    regionLabel = foundCity.regionLabel,
+                    lat = foundCity.lat,
+                    lng = foundCity.lng
+                )
             }
         }
 
+        // Otomatik mod: Kovanın GPS konumu varsa Türkiye içindeki en yakın ili otomatik eşle
         if (hiveLat != null && hiveLng != null) {
-            val inferred = inferTurkeyRegionFromCoords(hiveLat, hiveLng)
-            return if (inferred != null) {
-                Triple(inferred.code, inferred.label, Pair(hiveLat, hiveLng))
+            val nearest = findNearestTurkishCity(hiveLat, hiveLng)
+            return if (nearest != null) {
+                ResolvedLocation(
+                    cacheKey = String.format(Locale.US, "GPS_%.2f_%.2f", hiveLat, hiveLng),
+                    cityLabel = "${nearest.name} (GPS)",
+                    regionCode = nearest.regionCode,
+                    regionLabel = nearest.regionLabel,
+                    lat = hiveLat,
+                    lng = hiveLng
+                )
             } else {
-                Triple("GENEL", "Kovan GPS Konumu", Pair(hiveLat, hiveLng))
+                ResolvedLocation(
+                    cacheKey = String.format(Locale.US, "GPS_%.2f_%.2f", hiveLat, hiveLng),
+                    cityLabel = "Kovan GPS Konumu",
+                    regionCode = REG_IC_ANADOLU,
+                    regionLabel = "Genel İklim",
+                    lat = hiveLat,
+                    lng = hiveLng
+                )
             }
         }
 
-        return Triple("IC_ANADOLU", "Türkiye Geneli", Pair(39.9334, 32.8597))
+        // Ne şehir ne de GPS seçilmişse varsayılan başkent (Ankara)
+        return ResolvedLocation(
+            cacheKey = "CITY_ANKARA",
+            cityLabel = "Ankara (Varsayılan)",
+            regionCode = REG_IC_ANADOLU,
+            regionLabel = "İç Anadolu",
+            lat = 39.9334,
+            lng = 32.8597
+        )
     }
 
-    private fun inferTurkeyRegionFromCoords(lat: Double, lng: Double): BeekeepingRegion? {
-        // Türkiye coğrafi sınırları yaklaşık [35.8..42.2] enlem, [25.6..44.9] boylam
-        if (lat !in 35.8..42.2 || lng !in 25.6..44.9) return null
-        val code = when {
-            lat >= 40.3 && lng < 30.8 -> "MARMARA"
-            lat >= 40.4 && lng >= 30.8 -> "KARADENIZ"
-            lat < 38.6 && lng >= 37.5 -> "GUNEYDOGU"
-            lng >= 38.2 -> "DOGU_ANADOLU"
-            lat < 39.2 && lng < 31.2 -> "EGE_AKDENIZ"
-            lat < 37.5 && lng < 37.5 -> "EGE_AKDENIZ"
-            else -> "IC_ANADOLU"
+    private fun findNearestTurkishCity(lat: Double, lng: Double): BeekeepingCity? {
+        if (lat !in 35.5..42.6 || lng !in 25.4..45.2) return null
+        return CITIES.minByOrNull { c ->
+            val dLat = c.lat - lat
+            val dLng = c.lng - lng
+            dLat * dLat + dLng * dLng
         }
-        return REGIONS.firstOrNull { it.code == code }
     }
 
-    private fun fetchOpenMeteo(lat: Double, lng: Double): LiveWeatherData? {
+    private fun fetchOpenMeteo(lat: Double, lng: Double, cacheKey: String): LiveWeatherData? {
         var conn: HttpURLConnection? = null
         return try {
             val urlStr = String.format(
@@ -209,7 +345,8 @@ object WeatherSeasonHelper {
                 precipitationMm = current.optDouble("precipitation", 0.0),
                 weatherCode = current.optInt("weather_code", 0),
                 fetchedAtMillis = System.currentTimeMillis(),
-                fromCache = false
+                fromCache = false,
+                cachedCityKey = cacheKey
             )
         } catch (_: Exception) {
             null
@@ -218,7 +355,7 @@ object WeatherSeasonHelper {
         }
     }
 
-    private fun saveCachedWeather(context: Context, data: LiveWeatherData, regionLabel: String) {
+    private fun saveCachedWeather(context: Context, data: LiveWeatherData) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit()
             .putFloat(KEY_TEMP, data.temperatureC.toFloat())
@@ -227,12 +364,18 @@ object WeatherSeasonHelper {
             .putFloat(KEY_PRECIP, data.precipitationMm.toFloat())
             .putInt(KEY_WCODE, data.weatherCode)
             .putLong(KEY_TIME, data.fetchedAtMillis)
-            .putString(KEY_REGION, regionLabel)
+            .putString(KEY_CITY_KEY, data.cachedCityKey)
             .apply()
     }
 
-    private fun loadCachedWeather(context: Context, allowStaleForOffline: Boolean): LiveWeatherData? {
+    private fun loadCachedWeather(
+        context: Context,
+        expectedCacheKey: String,
+        allowStaleForOffline: Boolean
+    ): LiveWeatherData? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val savedKey = prefs.getString(KEY_CITY_KEY, null) ?: return null
+        if (savedKey != expectedCacheKey) return null
         val savedAt = prefs.getLong(KEY_TIME, 0L)
         if (savedAt <= 0L) return null
         val age = System.currentTimeMillis() - savedAt
@@ -245,19 +388,19 @@ object WeatherSeasonHelper {
             precipitationMm = prefs.getFloat(KEY_PRECIP, 0f).toDouble(),
             weatherCode = prefs.getInt(KEY_WCODE, 0),
             fetchedAtMillis = savedAt,
-            fromCache = true
+            fromCache = true,
+            cachedCityKey = savedKey
         )
     }
 
     private fun composeSummary(
-        regionCode: String,
-        regionLabel: String,
+        loc: ResolvedLocation,
         weather: LiveWeatherData?,
         isOnlineLive: Boolean
     ): WeatherSeasonSummary {
         val month = Calendar.getInstance().get(Calendar.MONTH) + 1 // 1..12
         val monthName = turkishMonthName(month)
-        val seasonal = buildRegionalSeasonAdvice(month, regionCode)
+        val seasonal = buildRegionalSeasonAdvice(month, loc.regionCode)
 
         val fieldCheckAdvice = if (weather != null) {
             evaluateFieldCondition(weather)
@@ -275,19 +418,20 @@ object WeatherSeasonHelper {
             val tempInt = Math.round(weather.temperatureC).toInt()
             val windInt = Math.round(weather.windKmh).toInt()
             val desc = weatherCodeToTurkish(weather.weatherCode)
-            "$tempInt°C • $desc • Rüzgar $windInt km/s"
+            "${loc.cityLabel} • $tempInt°C • $desc ($windInt km/s)"
         } else {
-            "$monthName • ${seasonal.phaseLabel}"
+            "${loc.cityLabel} • $monthName (${seasonal.phaseLabel})"
         }
 
         val compactAdvice = if (weather != null) {
-            "$regionLabel — $fieldCheckAdvice ${seasonal.shortTip}"
+            "${loc.regionLabel} — $fieldCheckAdvice ${seasonal.shortTip}"
         } else {
-            "$regionLabel — ${seasonal.shortTip}"
+            "${loc.regionLabel} — ${seasonal.shortTip}"
         }
 
         return WeatherSeasonSummary(
-            regionLabel = regionLabel,
+            cityLabel = loc.cityLabel,
+            regionLabel = loc.regionLabel,
             isOnlineLive = isOnlineLive && weather != null,
             weather = weather,
             badgeText = badgeText,
@@ -319,9 +463,9 @@ object WeatherSeasonHelper {
     )
 
     private fun buildRegionalSeasonAdvice(month: Int, regionCode: String): SeasonAdvice {
-        val isWarmCoast = regionCode == "EGE_AKDENIZ" || regionCode == "GUNEYDOGU"
-        val isHighland = regionCode == "DOGU_ANADOLU"
-        val isBlackSea = regionCode == "KARADENIZ"
+        val isWarmCoast = regionCode == REG_EGE_AKDENIZ || regionCode == REG_GUNEYDOGU
+        val isHighland = regionCode == REG_DOGU_ANADOLU
+        val isBlackSea = regionCode == REG_KARADENIZ
 
         return when (month) {
             12, 1, 2 -> SeasonAdvice(
@@ -376,7 +520,7 @@ object WeatherSeasonHelper {
             else -> SeasonAdvice( // 9, 10, 11
                 phaseLabel = "Sonbahar & Kışa Hazırlık",
                 shortTip = "Hasat sonrası Varroa ilaçlaması, kışlık bal/şurup stoğu tamamlama ve zayıf kovan birleştirme dönemi.",
-                nectarAdvice = if (regionCode == "EGE_AKDENIZ") {
+                nectarAdvice = if (regionCode == REG_EGE_AKDENIZ) {
                     "Ege/Akdeniz'de çam balı hasadı sonrası kolonilere mutlaka temiz çiçek poleni ve kışlık stok dengesi sağlayın."
                 } else {
                     "Nektar akışı biter; kışlık besin stoğunu (koyu 2:1 şurup) soğuklar basmadan tamamlayın ve zayıf kolonileri birleştirin."
