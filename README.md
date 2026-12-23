@@ -2,7 +2,7 @@
 
 > **Arıcılar için internetsiz (Offline-First), eldiven dostu saha kovan ve bakım takip uygulaması.**
 >
-> **Geliştirici:** Ferhat Kerelti (`231903025`) &nbsp;|&nbsp; **Paket Adı:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.5` (`versionCode = 6`, Room `v6`)
+> **Geliştirici:** Ferhat Kerelti (`231903025`) &nbsp;|&nbsp; **Paket Adı:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.5` (`versionCode = 7`, Room `v6`)
 
 ---
 
@@ -91,7 +91,7 @@ Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-F
 - **Firestore Güvenlik Kuralları ([`firestore.rules`](firestore.rules)):** Owner-Only (`request.auth.uid == userId`) erişim kontrolüyle her kullanıcı yalnızca kendi verilerine erişebilir.
 - **Yerel Veriler:** Sesli notlar (`.m4a`), profil fotoğrafı ve CSV dışa aktarım dosyaları yalnızca cihaz içi korumalı alanda tutulur.
 - **Canlı Gizlilik Politikası:** [https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html)
-- **6 Haftalık Kümülatif AI Günlüğü ve AI Hataları (31 Satır):** [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md)
+- **6 Haftalık Kümülatif AI Günlüğü ve AI Hataları (32 Satır):** [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md)
 
 ---
 
@@ -100,4 +100,4 @@ Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-F
 - **`v1.0` (`versionCode = 1`):** Offline-First Room mimarisi, Eldiven Modu bakım, sesli not, Firebase Auth/Firestore eşitleme, ilk imzalı AAB (Play Console İç Test).
 - **`v1.1` (`versionCode = 2`):** Hata yönetimi, ekran döndürme koruması, çift kayıt önleyici `Mutex` + `WorkManager` akışı.
 - **`v1.2–v1.4` (`versionCode = 3–5`):** Testçi geri bildirimleri — sekmeli Giriş/Kayıt + Şifremi Unuttum, arama & uyarı filtresi, sürükle-bırak sıralama, Kraliçe Arı terminolojisi, hastalık türü, sınırsız 10'ar çerçeve, Açık/Koyu Tema, Play In-App Flexible Update, yenilenen kovan/bakım formları.
-- **`v1.5` (`versionCode = 6`, Room `v6`):** Kovan GPS konumu & OpenStreetMap Arılık Haritası (GPS'siz **Haritadan Elle Pinle** yedeğiyle), internetsiz `AlarmManager` bakım hatırlatmaları (`Test 10 sn` dâhil), 81 il destekli isteğe bağlı **Saha Hava & Bölgesel Sezon Rehberi** ve çevrimdışı **CSV / Excel** rapor dışa aktarımı.
+- **`v1.5` (`versionCode = 7`, Room `v6`):** Kovan GPS konumu & OpenStreetMap Arılık Haritası (GPS'siz **Haritadan Elle Pinle** yedeğiyle), internetsiz `AlarmManager` bakım hatırlatmaları (`Test 10 sn` dâhil), 81 il destekli isteğe bağlı **Saha Hava & Bölgesel Sezon Rehberi**, çevrimdışı **CSV / Excel** rapor dışa aktarımı ve gelişmiş `onResume` / manuel Play güncelleme kontrolü.

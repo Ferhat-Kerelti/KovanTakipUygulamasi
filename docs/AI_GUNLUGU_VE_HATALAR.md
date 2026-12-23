@@ -1,8 +1,8 @@
-# AI Günlüğü ve "AI Hataları" Bölümü (6 Hafta Kümülatif — 31 Satır)
+# AI Günlüğü ve "AI Hataları" Bölümü (6 Hafta Kümülatif — 32 Satır)
 
-> **Proje:** Kovan Takip Uygulaması (`com.ferhat.kovantakip`, `v1.5` / `versionCode = 6`)
+> **Proje:** Kovan Takip Uygulaması (`com.ferhat.kovantakip`, `v1.5` / `versionCode = 7`)
 > **Öğrenci:** Ferhat Kerelti (`231903025`)
-> **Kural:** AI günlüğü 6 hafta boyunca büyüyen tek bir tablodur; hiçbir eski satır silinmemiştir (**Hafta 1:** 3, **Hafta 2:** 3, **Hafta 3:** 6, **Hafta 4:** 6, **Hafta 5:** 9, **Hafta 6:** 4 → **Toplam 31 satır**).
+> **Kural:** AI günlüğü 6 hafta boyunca büyüyen tek bir tablodur; hiçbir eski satır silinmemiştir (**Hafta 1:** 3, **Hafta 2:** 3, **Hafta 3:** 6, **Hafta 4:** 6, **Hafta 5:** 9, **Hafta 6:** 5 → **Toplam 32 satır**).
 
 ---
 
@@ -21,7 +21,7 @@ Kılavuzun zorunlu tuttuğu *"AI kodunu/çıktısını körü körüne kullanmam
 
 ---
 
-## 2. Kümülatif AI Günlüğü Tablosu (Hafta 1 – Hafta 6 | 31 Satır)
+## 2. Kümülatif AI Günlüğü Tablosu (Hafta 1 – Hafta 6 | 32 Satır)
 
 | # | Hafta | Aşama | AI'a Verilen Görev | AI Çıktısı | Benim Yaptığım | Neden? |
 | :-: | :-: | :--- | :--- | :--- | :--- | :--- |
@@ -56,11 +56,12 @@ Kılavuzun zorunlu tuttuğu *"AI kodunu/çıktısını körü körüne kullanmam
 | 29 | **6** | Şehre Göre Hava & Bölgesel Sezon Rehberi (`v1.5`) | Offline kısıtını bozmadan internet varken hava durumu ve bölgesel bal/ilaçlama önerisi ekle | İlk sürümde yalnızca 7 bölge seçimi sundu *(şehir seçimi eksik)* | Havayı **81 il** bazlı seçilebilir ve kovan GPS'inden en yakın ille otomatik eşleşen hâle genişlettirdim; bal/ilaçlama önerisini bölgesel tutup uçak modunda sıfır ağ isteğiyle çalıştığını test ettim (`159e6c4`) | Türkiye'deki her il için doğru anlık hava alırken bölgesel arıcılık takvimi sunmak ve offline kuralını korumak için |
 | 30 | **6** | Çevrimdışı CSV / Excel Dışa Aktarım (`v1.5`) | Gelir modelinde bahsedilen hasat/kovan raporuna somut kanıt olarak çevrimdışı CSV dışa aktarımı ekle | `CsvExportHelper` (UTF-8 BOM, `;` ayırıcı), `FileProvider` ve Profil ekranı butonlarını üretti | Üretilen `.csv` dosyasını cihazda inceleyerek Türkçe karakterlerin bozulmadığını, GPS koordinatlarının aktarıldığını ve hem Paylaş hem Telefona Kaydet akışının çalıştığını doğruladım (`6ebe663`) | 5. haftadaki Pro Destek vizyonunun çalışan çevrimdışı temelini 6. haftada somut kanıt olarak sunmak için |
 | 31 | **6** | Final README & Mimari Diyagram (`v1.5`) | Kılavuzdaki Final Teslim Paketi için güncel `README.md` ve `v1.5` mimari diyagramı hazırla | Kapsamlı `README.md` ve 4 katmanlı HTML/PNG diyagram üretti | Diyagramdaki Türkçe-İngilizce büyük harf (`İ`/`I`) yazım detayını düzeltip tüm gerçek sınıf adlarının kod tabanıyla birebir örtüştüğünü kontrol ettim (`96cd9de`) | Final teslim paketinin eksiksiz, güncel ve kod tabanıyla %100 tutarlı olması için |
+| 32 | **6** | Play Güncelleme & Final Yayın (`7 (1.5)`) | Arka planda açık kalan uygulamalarda güncelleme görünmeme sorununu gider ve `v1.5` final yayınına hazırla | `PlayUpdateHelper` içine 6 saatlik `onResume` kontrolü, Profilde "Güncellemeleri Denetle" butonu ve Play Console Konum/Veri Güvenliği beyan metinlerini verdi | `versionCode = 7` (`2904166`) ile imzalı AAB ürettim, Play Console'da `ACCESS_FINE_LOCATION` ve Veri Güvenliği konum beyanlarını onaylatıp `7 (1.5)` sürümünü Kapalı Test - Alpha'da canlıya aldım | Kullanıcıların yeni sürümleri arka plandan dönüşte veya tek tıkla alabilmesi ve final sürümün Play politikalarına %100 uyumlu yayınlanması için |
 
 ---
 
 ## 3. AI Kullanım Özeti (6 Hafta Genel Değerlendirme)
 
-- **Toplam AI Günlüğü Satırı:** **31 satır** (6 hafta boyunca kesintisiz tutuldu).
+- **Toplam AI Günlüğü Satırı:** **32 satır** (6 hafta boyunca kesintisiz tutuldu).
 - **AI'ın En Çok Yardım Ettiği Alanlar:** Room veritabanı geçişleri (`MIGRATION_1..6`), Material 3 arayüz XML düzenleri, `ItemTouchHelper` sürükle-bırak, `AlarmManager` zamanlayıcı şablonları ve tekrarlı doğrulama/CSV üretim kodları.
 - **Benim Belirleyici Müdahalelerim:** Gerçek arıcı personalarına uygun sadeleştirme (IoT sensör ve grafiklerin elenmesi), `allowMainThreadQueries` / `onSaveInstanceState` / `SesliNotManager` yaşam döngüsü hatalarının ayıklanması, reklamsız gelir modeli seçimi, mağaza metinlerinin politikaya ve gerçek özelliklere göre temizlenmesi, 81 il şehir seçici kararı ve her değişikliğin gerçek cihaz / emülatörde uçak modunda doğrulanması.
