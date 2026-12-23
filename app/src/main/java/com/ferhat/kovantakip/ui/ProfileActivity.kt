@@ -33,6 +33,7 @@ class ProfileActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityProfileBinding
     private val viewModel: KovanViewModel by viewModels()
+    private lateinit var playUpdateHelper: PlayUpdateHelper
 
     private var pendingCsvToSave: CsvExportResult? = null
 
@@ -72,6 +73,22 @@ class ProfileActivity : AppCompatActivity() {
         setupListeners()
         observeData()
         viewModel.profilBilgisiniYukle()
+
+        playUpdateHelper = PlayUpdateHelper(this, binding.root)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::playUpdateHelper.isInitialized) {
+            playUpdateHelper.onResume()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::playUpdateHelper.isInitialized) {
+            playUpdateHelper.onDestroy()
+        }
     }
 
     private fun renderAccountHeader() {
@@ -311,6 +328,28 @@ class ProfileActivity : AppCompatActivity() {
                         Toast.makeText(this, it.message ?: "Bakım geçmişi CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
                     }
                 )
+            }
+        }
+
+        binding.btnCheckUpdate.setOnClickListener {
+            binding.btnCheckUpdate.isEnabled = false
+            binding.btnCheckUpdate.text = "Kontrol Ediliyor..."
+            playUpdateHelper.checkManually { updateStarted, message, offerStoreFallback ->
+                if (isFinishing || isDestroyed) return@checkManually
+                binding.btnCheckUpdate.isEnabled = true
+                binding.btnCheckUpdate.text = "Güncellemeleri Denetle"
+                if (updateStarted || !offerStoreFallback) {
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                } else {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Uygulama Güncellemesi")
+                        .setMessage(message)
+                        .setNegativeButton("Kapat", null)
+                        .setPositiveButton("Play Store'da Aç") { _, _ ->
+                            PlayUpdateHelper.openPlayStoreListing(this)
+                        }
+                        .show()
+                }
             }
         }
 

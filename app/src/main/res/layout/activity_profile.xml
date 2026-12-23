@@ -776,6 +776,27 @@
                         android:textSize="14sp" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCheckUpdate"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Güncellemeleri Denetle"
+                        android:textColor="@color/amber_primary_dark"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_sync"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconSize="17dp"
+                        app:iconTint="@color/amber_primary_dark"
+                        app:strokeColor="@color/amber_primary"
+                        app:strokeWidth="1.3dp" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnPrivacyPolicy"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
