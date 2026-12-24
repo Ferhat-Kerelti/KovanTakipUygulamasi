@@ -1,67 +1,91 @@
-# Kovan Takip Uygulaması (`v1.6`)
+# Kovan Takip — Çevrimdışı Öncelikli (Offline-First) Arıcılık Yönetim Uygulaması
 
-> **Arıcılar için internetsiz (Offline-First), eldiven dostu saha kovan ve bakım takip uygulaması.**
+![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?logo=android&logoColor=white)
+![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)
+![Architecture](https://img.shields.io/badge/Architecture-MVVM%20%2B%20Offline--First-D97706)
+![Database](https://img.shields.io/badge/Database-Room%20v6%20%2B%20Firestore-16A34A)
+![Release](https://img.shields.io/badge/Version-1.6%20(Code%208)%20Production--Ready-B45309)
+
+> **Gezginci, profesyonel ve hobi arıcılar için şebekeden bağımsız çalışan; saha ergonomisine (Eldiven Modu) sahip, reklamsız ve güvenli mobil arılık yönetim platformu.**
 >
-> **Geliştirici:** Ferhat Kerelti (`231903025`) &nbsp;|&nbsp; **Paket Adı:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.6` (`versionCode = 8`, Room `v6`, Üretim Hazır)
+> **Paket Kimliği:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.6` (`versionCode = 8`, Room `v6`) &nbsp;|&nbsp; **Geliştirici:** Ferhat Kerelti
 
 ---
 
-## 1. Problem ve Amaç
+## 1. Proje Özeti ve Amaç
 
-Gezginci ve hobi arıcılar, mobil şebekenin çekmediği dağ ve yayla arazilerinde kalın koruyucu eldivenler ve propolis bulaşığı nedeniyle kâğıt-kalem kullanarak kovan bakım, hastalık, kraliçe arı ve oğul kayıtlarını tutmakta zorlanmaktadır. **Kovan Takip**, bu problemi tamamen Türkçe, reklamsız, büyük dokunma alanlı (**Eldiven Modu**) ve **internetsiz (Offline-First)** çalışan bir Android uygulamasıyla çözer.
+Saha koşullarında arılık yönetimi; şebeke erişiminin kısıtlı olduğu dağlık/ormanlık bölgelerde çalışma zorunluluğu, koruyucu ekipman kullanımı nedeniyle kısıtlı ekran etkileşimi ve onlarca kovanın koloni sağlığı, kraliçe arı durumu, hastalık/tedavi geçmişi ve oğul takibinin düzenli biçimde kayıt altına alınması gibi kritik operasyonel gereksinimler barındırır.
 
----
-
-## 2. Kişisel Teknik Kısıt: Offline-First (İnternetsiz Çalışma)
-
-Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-First) çalışma**dır. Uygulamadaki her katman bu kısıta göre tasarlanmıştır:
-
-- **Tek Doğru Kaynak (Single Source of Truth):** Tüm kovan, bakım, hastalık, GPS ve hatırlatma kayıtları önce milisaniyeler içinde cihazdaki yerel **Room (`SQLite`, şema `v6`)** veritabanına yazılır ve okunur.
-- **Misafir / Tam Çevrimdışı Mod:** Hesap oluşturmadan da tüm temel saha özellikleri (kovan ekleme, Eldiven Modu bakım, sesli not, haritada elle pinleme, yerel hatırlatma, CSV dışa aktarım) internetsiz çalışır.
-- **Çift Kayıtsız Otomatik Bulut Eşitleme:** Oturum açılmışsa `NetworkSyncMonitor` ve `WorkManager` (`KovanSyncWorker`), internet geldiğinde `KovanRepository` içindeki **`Mutex` kilidi** ve akıllı fark kontrolüyle yalnızca eşitlenmemiş kayıtları (`senkronize_edildi_mi = 0`) tekil olarak **Cloud Firestore**'a yedekler.
-- **İnternetsiz Yerel Bildirimler:** Periyodik bakım hatırlatmaları (`Kapalı / 3g / 7g / 14g / Özel 1–90g`) sunucu gerektirmeden Android `AlarmManager` + `ReminderReceiver` + `BootReminderReceiver` ile çalışır ve cihaz yeniden başlasa bile geri kurulur.
-- **Çevrimdışı Önbellekli Harita & GPS'siz Elle Pinleme:** API anahtarı gerektirmeyen **OpenStreetMap (`osmdroid`)** harita karelerini uygulamaya özel önbellekte saklar; uydu GPS'i kapalı veya izinsiz olsa bile **Haritadan Elle Pinle** akışıyla konum kaydedilebilir.
-- **İsteğe Bağlı Hava Koşulları (Kısıtı Bozmayan Tasarım):** Ana sayfadaki **Saha Hava & Sezon Rehberi**, yalnızca internet varken Open-Meteo'dan seçilen şehrin (81 il / kovan GPS) anlık havasını çeker; internet yokken sıfır ağ çağrısı yaparak önbellek veya tamamen çevrimdışı bölgesel arıcılık takvimini gösterir.
-- **Çevrimdışı CSV / Excel Dışa Aktarımı:** Kovan özeti ve bakım geçmişi raporları internet gerektirmeden UTF-8 BOM + `;` formatında cihazda üretilir ve `FileProvider` / SAF ile paylaşılır veya kaydedilir.
+**Kovan Takip**, bu ihtiyaçları tek bir modern Android uygulamasında birleştirir:
+- **Saha Ergonomisi (Eldiven Modu):** Yüksek kontrastlı, geniş dokunma hedefli kontrol arayüzüyle koruyucu eldivenle dahi hızlı ve hatasız veri girişi sağlar.
+- **Kesintisiz Çevrimdışı Güvenilirlik:** İnternet bağlantısına bağımlı olmadan tüm arılık operasyonlarını milisaniyeler içinde yerel veritabanında işler; bağlantı sağlandığında verileri bulutla güvenle eşitler.
+- **Ücretsiz ve Reklamsız Deneyim:** Sahada dikkat dağıtan reklamlar veya donanım maliyetleri olmadan her ölçekteki üretici için erişilebilir bir dijital arılık sicili sunar.
 
 ---
 
-## 3. Uygulama Özellikleri (`v1.5`)
+## 2. Temel Mimari İlke: Offline-First (Çevrimdışı Öncelikli Yaklaşım)
 
-- **Eldiven Modu Bakım Girişi:** Kalın eldivenle hatasız dokunulabilen büyük butonlarla oğul takibi, yapılan işlemler (Besleme, İlaçlama, Kat İşlemi, özel işlem), yazılı not ve tek dokunuşla **sesli not** (`.m4a`) kaydı.
-- **Kapsamlı Kovan Yönetimi:** 10 ve 10'un katları şeklinde sınırsız çerçeve kapasitesi, Kraliçe Arı (Var/Yok), Hastalık Durumu + Hastalık Türü (Varroa, Nosema, Kireç vb.), Koloni Gücü, Bal/Polen Stoğu ve tıklanabilir geçmiş sicil defteri.
-- **Hızlı Arama, Filtreleme ve Sıralama:** Kovan adı/not/hastalık araması, tek tıkla **Uyarı Olan** filtresi ve `ItemTouchHelper` ile basılı tutup sürükle-bırak kalıcı sıralama.
-- **Kovan GPS Konumu & Arılık Haritası:** Sağlıklı (yeşil) / Uyarı (kırmızı) renkli numaralı pinler, özet karttan `Kovan Detayı` ve `geo:` yol tarifi, GPS kapalı/izinsizken **Haritadan Elle Pinle** yedeği.
-- **İnternetsiz Bakım Hatırlatma Bildirimi:** Kovan bazlı periyodik `AlarmManager` hatırlatması + canlı sunum/test için `Test (10 sn)` tetikleyicisi.
-- **Şehre Göre Hava Koşulları & Bölgesel Bal/İlaçlama Önerisi:** 81 il destekli aramalı şehir seçici + kovan GPS'inden otomatik en yakın il eşleştirme; sıcaklığa/rüzgara/yağışa göre kovan açma uyarısı ve aylık bölgesel bal mevsimi / Varroa ilaçlama rehberi.
-- **Çevrimdışı CSV / Excel Raporu:** Türkçe karakter uyumlu (UTF-8 BOM, `;`) **Kovan Özeti** ve **Bakım Geçmişi** dışa aktarımı (`Paylaş` ve `Telefona Kaydet`).
-- **Modern Hesap, Profil & Tema:** Sekmeli Giriş/Kayıt (Ad Soyad), Şifremi Unuttum, yerel profil fotoğrafı, **Açık / Koyu Tema** geçişi ve Google Play **Uygulama İçi Esnek Güncelleme** (`AppUpdateManager`).
+Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimarisi üzerine inşa edilmiştir:
+
+- **Yerel Birincil Depolama (`Room v6` / SQLite):** Tüm okuma ve yazma işlemleri doğrudan cihaz içi ilişkisel veritabanı üzerinden yürütülür; şebeke kesintilerinde gecikme, veri kaybı veya çökme yaşanmaz.
+- **Hesapsız Kullanım (Misafir Modu):** Kullanıcı dilerse hesap oluşturmadan yalnızca cihaz içi depolamayla uygulamanın tüm çekirdek özelliklerini kullanabilir.
+- **Çift Kayıtsız Akıllı Eşitleme (`Mutex` + `WorkManager`):** Oturum açılmışsa `NetworkSyncMonitor` ve `KovanSyncWorker`, bağlantı geri geldiğinde `KovanRepository` içindeki **`Mutex` kilidi** ve zaman damgası/fark kontrolüyle yalnızca eşitlenmemiş kayıtları (`senkronize_edildi_mi = 0`) tekil olarak **Cloud Firestore**'a yedekler.
+- **Sunucusuz Yerel Bildirimler:** Periyodik bakım hatırlatmaları (`Kapalı / 3g / 7g / 14g / Özel 1–90g`) Android `AlarmManager`, `ReminderReceiver` ve `BootReminderReceiver` ile internet gerekmeden çalışır; cihaz yeniden başlatıldığında alarmlar otomatik geri yüklenir.
+- **Önbellekli Harita ve GPS'siz Konumlandırma:** API anahtarı gerektirmeyen **OpenStreetMap (`osmdroid`)** kareleri uygulama içi özel alanda önbelleklenir. Uydu GPS'inin kapalı veya izinsiz olduğu durumlarda dahi **Haritadan Elle Pinle** akışıyla kovan konumu kaydedilebilir.
+- **Kısıtı Bozmayan İsteğe Bağlı Hava Rehberi:** Ana sayfadaki **Saha Hava & Sezon Rehberi**, internet bağlantısı yokken sıfır ağ isteği yapar ve yerel önbellek / çevrimdışı bölgesel takvim gösterir; yalnızca internet mevcutken Open-Meteo üzerinden anlık hava verisi çeker.
+- **Çevrimdışı Raporlama:** Kovan özeti ve bakım geçmişi kayıtları internet bağlantısı olmadan Türkçe Excel uyumlu **UTF-8 BOM CSV** olarak dışa aktarılır.
 
 ---
 
-## 4. Sistem Mimarisi (MVVM + Offline-First)
+## 3. Öne Çıkan Özellikler (`v1.6`)
 
-![Kovan Takip v1.5 Mimari Diyagramı](docs/mimari_diyagram_v15.png)
+| Alan | Yetenekler |
+| :--- | :--- |
+| **Eldiven Modu Bakım & Sesli Not** | Büyük butonlu oğul takibi, yapılan işlemler (*Besleme, İlaçlama, Kat İşlemi*, özel işlem), yazılı gözlem ve yerel `.m4a` sesli not kaydı / doğrudan karttan oynatma ve silme |
+| **Kapsamlı Kovan Sicili** | 10'un katları şeklinde sınırsız çerçeve kapasitesi, Kraliçe Arı durumu, hastalık/zararlı türü (*Varroa, Nosema, Kireç* vb.), koloni gücü, bal/polen stoğu ve kronolojik bakım geçmişi |
+| **Akıllı Listeleme & Sıralama** | Kovan adı/not/hastalık araması, tek dokunuşla **Uyarı Olan** kovan filtresi ve `ItemTouchHelper` ile kalıcı sürükle-bırak sıralama |
+| **GPS Konumu & Arılık Haritası** | Sağlıklı (yeşil) / Uyarı (kırmızı) numaralı harita pinleri, özet karttan detay ve `geo:` yol tarifi, GPS kapalıyken **Haritadan Elle Pinle** yedeği |
+| **İnternetsiz Hatırlatıcı** | Kovan bazlı periyodik `AlarmManager` bildirimleri, cihaz açılışında otomatik yeniden kurulum ve hızlı doğrulama için `Test (10 sn)` tetikleyicisi |
+| **81 İl Hava & Sezon Rehberi** | Türkiye'nin 81 ili veya kovan GPS koordinatına en yakın il üzerinden anlık hava koşulları, kovan açma uygunluk uyarısı ve 7 arıcılık bölgesine göre aylık bal mevsimi / Varroa ilaçlama rehberi |
+| **Çevrimdışı CSV / Excel Raporu** | UTF-8 BOM + `;` ayırıcılı **Kovan Özeti** ve **Bakım Geçmişi** `.csv` üretimi; `FileProvider` ile paylaşım veya SAF ile cihaza doğrudan kaydetme |
+| **Hesap, Tema & Güncelleme** | Sekmeli Giriş/Kayıt (*Ad Soyad*), Şifremi Unuttum, yerel profil fotoğrafı, **Açık / Koyu Tema**, uygulama içi kalıcı **Hesap Silme** ve **Google Play In-App Flexible Update** (`onResume` + manuel kontrol) |
 
-### Katman Yapısı
+---
 
-| Katman | Sınıflar / Bileşenler | Sorumluluk |
+## 4. Sistem Mimarisi ve Veri Modeli
+
+![Kovan Takip v1.6 Sistem Mimarisi](docs/mimari_diyagram_v16.png)
+
+### Katman Sorumlulukları
+
+| Katman | Bileşenler | Sorumluluk |
 | :--- | :--- | :--- |
-| **UI (`ui/`)** | `HomeActivity`, `AddHiveActivity`, `HiveDetailActivity`, `AddInspectionActivity`, `InspectionHistoryActivity`, `ApiaryMapActivity`, `ProfileActivity`, `AuthActivity` | ViewBinding tabanlı Material 3 arayüz, Eldiven Modu, Açık/Koyu Tema, harita ve etkileşimler |
-| **ViewModel (`viewmodel/`)** | `KovanViewModel`, `BakimViewModel`, `AuthViewModel` | Yaşam döngüsüne duyarlı `LiveData` akışları ve coroutine yönetimi |
-| **Repository (`data/`)** | `KovanRepository` | Offline-first karar merkezi, `Mutex` kilidiyle çift kayıtsız akıllı bulut eşitleme |
-| **Yerel Katman (`data/local/`)** | `KovanTakipDatabase` (Room `v6`), `KovanDao`, `BakimKaydiDao`, `KullaniciDao`, `SessionManager`, `SesliNotManager`, `CsvExportHelper` | SQLite kalıcılığı, yerel `.m4a` ses dosyaları, tercihler ve çevrimdışı CSV üretimi |
-| **Bildirim (`notification/`)** | `BakimHatirlatmaScheduler`, `ReminderReceiver`, `BootReminderReceiver` | İnternetsiz `AlarmManager` zamanlayıcıları ve cihaz açılışında alarm geri yükleme |
-| **Uzak & Senkron (`data/remote/`, `data/sync/`)** | `FirebaseCloudService`, `NetworkHelper`, `NetworkSyncMonitor`, `KovanSyncWorker`, `WeatherSeasonHelper` | İsteğe bağlı Firebase Auth/Firestore yedekleme (`WorkManager`) ve çevrimiçi Open-Meteo hava sorgusu |
+| **Sunum (`ui/`)** | `HomeActivity`, `AddHiveActivity`, `HiveDetailActivity`, `AddInspectionActivity`, `InspectionHistoryActivity`, `ApiaryMapActivity`, `ProfileActivity`, `AuthActivity`, `PlayUpdateHelper` | ViewBinding tabanlı Material 3 arayüz, Eldiven Modu, Açık/Koyu Tema, harita etkileşimleri ve uygulama içi güncelleme akışı |
+| **Durum Yönetimi (`viewmodel/`)** | `KovanViewModel`, `BakimViewModel`, `AuthViewModel` | Yaşam döngüsüne duyarlı `LiveData` akışları, coroutine yönetimi ve UI durum koordinasyonu |
+| **Veri Karar Merkezi (`data/`)** | `KovanRepository` | Offline-first orkestrasyon, `Mutex` kilitli bulut eşitleme ve atomik hesap/veri silme |
+| **Yerel Katman (`data/local/`)** | `KovanTakipDatabase` (Room `v6`), `KovanDao`, `BakimKaydiDao`, `KullaniciDao`, `SessionManager`, `SesliNotManager`, `CsvExportHelper` | SQLite kalıcılığı (`MIGRATION_1..6`), yerel `.m4a` ses yönetimi, `PBKDF2` yerel doğrulama ve çevrimdışı CSV üretimi |
+| **Bildirim (`notification/`)** | `BakimHatirlatmaScheduler`, `ReminderReceiver`, `BootReminderReceiver` | İnternetsiz `AlarmManager` zamanlaması ve yeniden başlatma koruması |
+| **Bulut & Uzak (`data/remote/`, `data/sync/`)** | `FirebaseCloudService`, `NetworkHelper`, `NetworkSyncMonitor`, `KovanSyncWorker`, `WeatherSeasonHelper` | İsteğe bağlı Firebase Auth/Firestore yedekleme (`WorkManager`) ve 81 il Open-Meteo hava sorgusu |
 
-### Yerel Veritabanı Şeması (Room `v6`)
-- **`kullanicilar`:** `user_id`, `email`, `olusturma_tarihi`, `son_senkronizasyon`
-- **`kovanlar`:** `kovan_id`, `user_id`, `kovan_no_adi`, `cerceve_sayisi`, `maks_cerceve`, `ana_ari_var_mi`, `hastalik_var_mi`, `hastalik_turu`, `koloni_gucu`, `bal_polen_durumu`, `son_ogul_tarihi`, `son_bakim_tarihi`, `sira_no`, `son_sesli_not_yolu`, `son_bakim_notu`, `son_yapilan_islemler`, `enlem`, `boylam`, `hatirlatma_periyot_gun`, `sonraki_hatirlatma_tarihi`, `senkronize_edildi_mi`
-- **`bakim_kayitlari`:** `kayit_id`, `kovan_id`, `user_id`, `bakim_tarihi`, `cerceve_sayisi`, `ana_ari_durumu`, `hastalik_durumu`, `hastalik_turu`, `ogul_durumu`, `koloni_gucu`, `bal_polen_durumu`, `besleme_yapildi_mi`, `ilaclama_yapildi_mi`, `kat_islemi_yapildi_mi`, `diger_islem`, `bakim_notu`, `sesli_not_yolu`, `senkronize_edildi_mi`
+### Yerel Veritabanı Şeması (`Room v6`)
+- **`kullanicilar`:** `user_id` *(PK)*, `email`, `olusturma_tarihi`, `son_senkronizasyon`
+- **`kovanlar`:** `kovan_id` *(PK)*, `user_id` *(FK, CASCADE)*, `kovan_no_adi`, `cerceve_sayisi`, `maks_cerceve`, `ana_ari_var_mi`, `hastalik_var_mi`, `hastalik_turu`, `koloni_gucu`, `bal_polen_durumu`, `son_ogul_tarihi`, `son_bakim_tarihi`, `sira_no`, `son_sesli_not_yolu`, `son_bakim_notu`, `son_yapilan_islemler`, `enlem`, `boylam`, `hatirlatma_periyot_gun`, `sonraki_hatirlatma_tarihi`, `senkronize_edildi_mi`
+- **`bakim_kayitlari`:** `kayit_id` *(PK)*, `kovan_id` *(FK, CASCADE)*, `user_id` *(FK, CASCADE)*, `bakim_tarihi`, `cerceve_sayisi`, `ana_ari_durumu`, `hastalik_durumu`, `hastalik_turu`, `ogul_durumu`, `koloni_gucu`, `bal_polen_durumu`, `besleme_yapildi_mi`, `ilaclama_yapildi_mi`, `kat_islemi_yapildi_mi`, `diger_islem`, `bakim_notu`, `sesli_not_yolu`, `senkronize_edildi_mi`
 
 ---
 
-## 5. Kurulum ve Çalıştırma
+## 5. Güvenlik, Gizlilik ve KVKK Uyumu (Üretim Standartları)
+
+- **Owner-Only Bulut Erişim Kontrolü ([`firestore.rules`](firestore.rules)):** `request.auth.uid == userId` kuralı, alan tipi/sınır şema doğrulaması ve tanımsız tüm yollara varsayılan erişim reddi (`allow read, write: if false`).
+- **Uygulama İçi ve Web Üzerinden Kalıcı Hesap Silme:** Google Play Hesap Silme Politikası ve 6698 sayılı KVKK uyarınca *Profil ve Ayarlar → Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil* ile Firebase Auth hesabı, Cloud Firestore yedekleri, yerel Room veritabanı (`CASCADE`), sesli notlar, profil fotoğrafı ve alarmlar tek adımda silinir (gerekirse şifre yeniden doğrulamasıyla).
+- **Ağ ve Cihaz Sertleştirmesi:** `android:usesCleartextTraffic="false"` (yalnızca şifreli HTTPS), `android:allowBackup="false"` (yedek sızıntı koruması), çevrimdışı giriş doğrulamasında 120.000 turlu tuzlu **`PBKDF2WithHmacSHA256`** + sabit zamanlı karşılaştırma.
+- **Release Kod Koruma (R8 / ProGuard):** `isMinifyEnabled = true` ve `isShrinkResources = true` ile optimize edilmiş üretim çıktısı ([`app/proguard-rules.pro`](app/proguard-rules.pro)) ve Play Console çökme analizi için `mapping.txt` desteği.
+- **Yerel Gizlilik Garantisi:** Sesli notlar (`.m4a`), profil fotoğrafı ve CSV dışa aktarımları yalnızca cihaz içi korumalı alanda tutulur; reklam veya izleme SDK'sı içermez.
+- **Gizlilik Politikası & KVKK Aydınlatma Metni:** [privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html) &nbsp;|&nbsp; [Hesap Silme Yönergesi](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html#hesap-silme)
+
+---
+
+## 6. Kurulum ve Derleme
 
 ### Gereksinimler
 - **Android Studio** (Ladybug / Meerkat veya üzeri)
@@ -74,33 +98,22 @@ Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-F
    git clone https://github.com/Ferhat-Kerelti/KovanTakipUygulamasi.git
    cd KovanTakipUygulamasi
    ```
-2. *(İsteğe bağlı — Bulut Yedekleme için)* Firebase projenizden aldığınız `google-services.json` dosyasını `app/` klasörüne yerleştirin ve [`firestore.rules`](firestore.rules) kurallarını yayınlayın (ayrıntılar için bkz. [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md)).
-   - **Not:** `google-services.json` olmadan da proje sıfır hata ile derlenir ve tam çevrimdışı (Misafir/Yerel) modda çalışır.
-3. Debug APK derlemek için:
+2. *(İsteğe bağlı — Bulut Yedekleme)* Firebase projenizden aldığınız `google-services.json` dosyasını `app/` dizinine yerleştirin ve [`firestore.rules`](firestore.rules) kurallarını yayınlayın (ayrıntılar: [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md)).
+   - *Not:* `google-services.json` olmadan da proje sıfır hatayla derlenir ve tam çevrimdışı (Misafir/Yerel) modda çalışır.
+3. Debug veya R8 korumalı Release derlemesi alın:
    ```bash
    ./gradlew assembleDebug
+   ./gradlew assembleRelease
    ```
-4. İmzalı Release **AAB** (Google Play) ve **APK** (canlı demo) üretmek için Android Studio'da:
-   - `Build > Generate Signed App Bundle / APK` menüsünden mevcut keystore anahtarınızla `release` çıktısı alın.
-   - **Güvenlik:** Keystore dosyası (`.jks`) ve şifreleri hiçbir zaman Git deposuna eklenmez.
+4. Google Play için imzalı **AAB** ve cihaz demosu için imzalı **APK** üretimi için Android Studio'da `Build > Generate Signed App Bundle / APK` menüsünü kullanın. *(Keystore dosyaları `.gitignore` ile sürüm kontrolü dışında tutulur.)*
 
 ---
 
-## 6. Güvenlik ve Gizlilik (Üretim Standartları)
+## 7. Sürüm Geçmişi ve Dokümantasyon
 
-- **Firestore Güvenlik Kuralları ([`firestore.rules`](firestore.rules)):** Owner-Only (`request.auth.uid == userId`) erişim kontrolü ve belge şema doğrulamasıyla her kullanıcı yalnızca kendi verilerine erişebilir.
-- **Uygulama İçi Kalıcı Hesap Silme:** Google Play Hesap Silme Politikası ve KVKK gereği *Profil → Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil* ile Firebase Auth hesabı, Cloud Firestore yedekleri, yerel Room veritabanı, sesli notlar ve alarmlar tek adımda kalıcı olarak silinir.
-- **Cihaz ve Ağ Güvenliği:** `usesCleartextTraffic="false"` (yalnızca HTTPS), `allowBackup="false"`, çevrimdışı girişte tuzlu `PBKDF2WithHmacSHA256` özetleme ve release derlemelerinde **R8 / ProGuard** kod koruma ve kaynak küçültme (`isMinifyEnabled = true`, `isShrinkResources = true`).
-- **Yerel Veriler:** Sesli notlar (`.m4a`), profil fotoğrafı ve CSV dışa aktarım dosyaları yalnızca cihaz içi korumalı alanda tutulur.
-- **Canlı Gizlilik Politikası & KVKK / Hesap Silme:** [https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html) ([Hesap Silme Yönergesi](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html#hesap-silme))
-- **6 Haftalık Kümülatif AI Günlüğü ve AI Hataları (32 Satır):** [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md)
+- **`v1.6` (`versionCode = 8`, Üretim Hazır):** Uygulama içi kalıcı Hesap Silme (Firebase Auth + Firestore + Room + yerel dosyalar/alarmlar), `allowBackup="false"`, `usesCleartextTraffic="false"`, tuzlu `PBKDF2WithHmacSHA256`, R8/ProGuard kod koruma ve KVKK uyumlu gizlilik politikası.
+- **`v1.5` (`versionCode = 7`, Room `v6`):** Kovan GPS Konumu & OpenStreetMap Arılık Haritası (GPS'siz **Haritadan Elle Pinle**), internetsiz `AlarmManager` hatırlatmaları (`Test 10 sn`), 81 il destekli Saha Hava & Bölgesel Sezon Rehberi, çevrimdışı CSV/Excel raporlama ve gelişmiş `onResume` / manuel Play güncelleme kontrolü.
+- **`v1.2 – v1.4` (`versionCode = 3–5`):** Sekmeli Giriş/Kayıt + Şifremi Unuttum, arama ve Uyarı Olan filtresi, sürükle-bırak sıralama, Kraliçe Arı terminolojisi, hastalık türü, sınırsız 10'ar çerçeve, Açık/Koyu Tema, Play In-App Flexible Update ve ayrıştırılmış Kovan/Bakım formları.
+- **`v1.0 – v1.1` (`versionCode = 1–2`):** Offline-First Room mimarisi, Eldiven Modu bakım, sesli not, Firebase Auth/Firestore `Mutex` eşitleme ve Google Play Dahili / Kapalı Test yayınları.
 
----
-
-## 7. Sürüm Özeti
-
-- **`v1.0` (`versionCode = 1`):** Offline-First Room mimarisi, Eldiven Modu bakım, sesli not, Firebase Auth/Firestore eşitleme, ilk imzalı AAB (Play Console İç Test).
-- **`v1.1` (`versionCode = 2`):** Hata yönetimi, ekran döndürme koruması, çift kayıt önleyici `Mutex` + `WorkManager` akışı.
-- **`v1.2–v1.4` (`versionCode = 3–5`):** Testçi geri bildirimleri — sekmeli Giriş/Kayıt + Şifremi Unuttum, arama & uyarı filtresi, sürükle-bırak sıralama, Kraliçe Arı terminolojisi, hastalık türü, sınırsız 10'ar çerçeve, Açık/Koyu Tema, Play In-App Flexible Update, yenilenen kovan/bakım formları.
-- **`v1.5` (`versionCode = 7`, Room `v6`):** Kovan GPS konumu & OpenStreetMap Arılık Haritası (GPS'siz **Haritadan Elle Pinle** yedeğiyle), internetsiz `AlarmManager` bakım hatırlatmaları (`Test 10 sn` dâhil), 81 il destekli isteğe bağlı **Saha Hava & Bölgesel Sezon Rehberi**, çevrimdışı **CSV / Excel** rapor dışa aktarımı ve gelişmiş `onResume` / manuel Play güncelleme kontrolü.
-- **`v1.6` (`versionCode = 8`, Üretim Hazır):** Uygulama içi kalıcı **Hesabımı ve Tüm Verilerimi Sil** (Firebase Auth + Firestore + Room + yerel ses/fotoğraf/alarmlar), `allowBackup="false"`, `usesCleartextTraffic="false"`, tuzlu `PBKDF2WithHmacSHA256` çevrimdışı doğrulama, **R8 / ProGuard** kod koruma ve KVKK uyumlu gizlilik politikası.
+**Ek Belgeler:** [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md) &nbsp;|&nbsp; [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md) &nbsp;|&nbsp; [`docs/privacy-policy.html`](docs/privacy-policy.html)
