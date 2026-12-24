@@ -6,7 +6,7 @@
 ![Database](https://img.shields.io/badge/Database-Room%20v6%20%2B%20Firestore-16A34A)
 ![Release](https://img.shields.io/badge/Version-1.6%20(Code%208)%20Production--Ready-B45309)
 
-> **Gezginci, profesyonel ve hobi arıcılar için şebekeden bağımsız çalışan; saha ergonomisine (Eldiven Modu) sahip, reklamsız ve güvenli mobil arılık yönetim platformu.**
+> **Gezginci, profesyonel ve hobi arıcılar için her yerde kesintisiz çalışan; bulut yedekleme, canlı hava/harita ve şebekesiz arazide dahi tam çevrimdışı (Offline-First) destek sunan reklamsız ve güvenli Android arılık yönetim platformu.**
 >
 > **Paket Kimliği:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.6` (`versionCode = 8`, Room `v6`) &nbsp;|&nbsp; **Geliştirici:** Ferhat Kerelti
 
@@ -14,12 +14,12 @@
 
 ## 1. Proje Özeti ve Amaç
 
-Saha koşullarında arılık yönetimi; şebeke erişiminin kısıtlı olduğu dağlık/ormanlık bölgelerde çalışma zorunluluğu, koruyucu ekipman kullanımı nedeniyle kısıtlı ekran etkileşimi ve onlarca kovanın koloni sağlığı, kraliçe arı durumu, hastalık/tedavi geçmişi ve oğul takibinin düzenli biçimde kayıt altına alınması gibi kritik operasyonel gereksinimler barındırır.
+Modern arıcılık işletmeleri, gezginci üreticiler ve hobi arıcıları; onlarca kovanın koloni sağlığı, kraliçe arı durumu, hastalık/tedavi geçmişi, oğul takibi, bakım takvimi ve arılık konumlarını düzenli biçimde tek merkezden yönetmeye ihtiyaç duyar. Üstelik saha çalışmaları sırasında koruyucu ekipman kullanımı ekran etkileşimini zorlaştırabilir ve kırsal bölgelerde şebeke erişimi zaman zaman kesilebilir.
 
-**Kovan Takip**, bu ihtiyaçları tek bir modern Android uygulamasında birleştirir:
+**Kovan Takip**, tüm bu arıcılık süreçlerini **her ortamda** çalışan tek bir modern Android uygulamasında birleştirir:
+- **Her Yerde Kesintisiz Kullanım (Çevrimiçi + Çevrimdışı):** İnternet varken otomatik bulut yedekleme, 81 il canlı hava/sezon önerisi ve harita desteği sunar; şebekenin çekmediği dağ ve yayla arazilerinde de çevrimdışı öncelikli (Offline-First) mimarisiyle tek bir özelliğini aksatmadan çalışmaya devam eder.
 - **Saha Ergonomisi (Eldiven Modu):** Yüksek kontrastlı, geniş dokunma hedefli kontrol arayüzüyle koruyucu eldivenle dahi hızlı ve hatasız veri girişi sağlar.
-- **Kesintisiz Çevrimdışı Güvenilirlik:** İnternet bağlantısına bağımlı olmadan tüm arılık operasyonlarını milisaniyeler içinde yerel veritabanında işler; bağlantı sağlandığında verileri bulutla güvenle eşitler.
-- **Ücretsiz ve Reklamsız Deneyim:** Sahada dikkat dağıtan reklamlar veya donanım maliyetleri olmadan her ölçekteki üretici için erişilebilir bir dijital arılık sicili sunar.
+- **Ücretsiz ve Reklamsız Deneyim:** Dikkat dağıtan reklamlar veya ek donanım maliyetleri olmadan her ölçekteki üretici için erişilebilir ve güvenilir bir dijital arılık sicili sunar.
 
 ---
 
