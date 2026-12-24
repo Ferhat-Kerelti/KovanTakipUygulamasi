@@ -14,6 +14,8 @@ data class CloudPullData(
     val bakimKayitlari: List<BakimKaydiEntity>
 )
 
+class ReauthRequiredException(message: String) : Exception(message)
+
 /**
  * Bulut servisleri (Firebase Auth + Cloud Firestore) için soyut arayüz.
  */
@@ -31,5 +33,10 @@ interface CloudSyncService {
     suspend fun pushKovanlar(userId: String, kovanlar: List<KovanEntity>): Result<Int>
     suspend fun pushBakimKayitlari(userId: String, kayitlar: List<BakimKaydiEntity>): Result<Int>
     suspend fun deleteKovan(userId: String, kovanId: String): Result<Unit>
+    suspend fun deleteAccountAndCloudData(
+        userId: String,
+        email: String? = null,
+        passwordForReauth: String? = null
+    ): Result<Unit>
     suspend fun pullAllUserData(userId: String): Result<CloudPullData>
 }

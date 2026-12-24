@@ -2,8 +2,12 @@ package com.ferhat.kovantakip.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Base64
 import androidx.appcompat.app.AppCompatDelegate
 import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 /**
  * Cihaz içi tek seferlik oturum, misafir modu ve kullanıcı arılık tercihleri yöneticisi.
@@ -116,7 +120,7 @@ class SessionManager(context: Context) {
     fun saveLocalCredentials(email: String, password: String, userId: String) {
         val normalizedEmail = email.trim().lowercase()
         prefs.edit()
-            .putString(CRED_PASS_PREFIX + normalizedEmail, sha256(password))
+            .putString(CRED_PASS_PREFIX + normalizedEmail, hashPasswordPbkdf2(password))
             .putString(CRED_UID_PREFIX + normalizedEmail, userId)
             .apply()
     }
@@ -130,7 +134,40 @@ class SessionManager(context: Context) {
         val normalizedEmail = email.trim().lowercase()
         val storedHash = prefs.getString(CRED_PASS_PREFIX + normalizedEmail, null) ?: return null
         val storedUid = prefs.getString(CRED_UID_PREFIX + normalizedEmail, null) ?: return null
-        return if (storedHash == sha256(password)) storedUid else null
+
+        val matched = if (storedHash.startsWith(PBKDF2_PREFIX)) {
+            verifyPbkdf2(password, storedHash)
+        } else {
+            // Eski sürümlerde kaydedilmiş SHA-256 özetleri için geriye dönük uyumluluk
+            val legacyOk = MessageDigest.isEqual(
+                storedHash.toByteArray(Charsets.UTF_8),
+                sha256Legacy(password).toByteArray(Charsets.UTF_8)
+            )
+            if (legacyOk) {
+                // Başarılı girişte otomatik olarak PBKDF2 + Salt formatına yükselt
+                prefs.edit()
+                    .putString(CRED_PASS_PREFIX + normalizedEmail, hashPasswordPbkdf2(password))
+                    .apply()
+            }
+            legacyOk
+        }
+        return if (matched) storedUid else null
+    }
+
+    fun clearUserData(userId: String, email: String?) {
+        val editor = prefs.edit()
+            .remove(PROFILE_PHOTO_PREFIX + userId)
+            .remove(DISPLAY_NAME_PREFIX + userId)
+            .putBoolean(KEY_IS_LOGGED_IN, false)
+            .remove(KEY_USER_ID)
+            .remove(KEY_EMAIL)
+            .putBoolean(KEY_IS_GUEST, false)
+        if (!email.isNullOrBlank()) {
+            val normalized = email.trim().lowercase()
+            editor.remove(CRED_PASS_PREFIX + normalized)
+            editor.remove(CRED_UID_PREFIX + normalized)
+        }
+        editor.apply()
     }
 
     fun logout() {
@@ -142,7 +179,35 @@ class SessionManager(context: Context) {
             .apply()
     }
 
-    private fun sha256(input: String): String {
+    private fun hashPasswordPbkdf2(password: String): String {
+        val salt = ByteArray(16)
+        SecureRandom().nextBytes(salt)
+        val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, PBKDF2_KEY_BITS)
+        val derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(spec)
+            .encoded
+        spec.clearPassword()
+        val saltB64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+        val hashB64 = Base64.encodeToString(derived, Base64.NO_WRAP)
+        return "$PBKDF2_PREFIX$saltB64$$hashB64"
+    }
+
+    private fun verifyPbkdf2(password: String, stored: String): Boolean {
+        return runCatching {
+            val parts = stored.removePrefix(PBKDF2_PREFIX).split("$")
+            if (parts.size != 2) return false
+            val salt = Base64.decode(parts[0], Base64.NO_WRAP)
+            val expected = Base64.decode(parts[1], Base64.NO_WRAP)
+            val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, expected.size * 8)
+            val actual = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec)
+                .encoded
+            spec.clearPassword()
+            MessageDigest.isEqual(expected, actual)
+        }.getOrDefault(false)
+    }
+
+    private fun sha256Legacy(input: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }
     }
@@ -164,5 +229,8 @@ class SessionManager(context: Context) {
         private const val DISPLAY_NAME_PREFIX = "display_name_"
         private const val CRED_PASS_PREFIX = "local_pass_"
         private const val CRED_UID_PREFIX = "local_uid_"
+        private const val PBKDF2_PREFIX = "pbkdf2$"
+        private const val PBKDF2_ITERATIONS = 120_000
+        private const val PBKDF2_KEY_BITS = 256
     }
 }

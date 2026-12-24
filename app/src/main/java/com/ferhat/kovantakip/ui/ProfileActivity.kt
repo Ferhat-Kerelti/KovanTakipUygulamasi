@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.data.local.CsvExportHelper
 import com.ferhat.kovantakip.data.local.CsvExportResult
+import com.ferhat.kovantakip.data.remote.ReauthRequiredException
 import com.ferhat.kovantakip.databinding.ActivityProfileBinding
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
 import com.google.android.material.button.MaterialButton
@@ -104,6 +105,7 @@ class ProfileActivity : AppCompatActivity() {
             binding.tvAccountBadge.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
             binding.cardCloudActions.visibility = View.GONE
             binding.tvLastSync.text = "Misafir modunda veriler buluta gönderilmez."
+            binding.btnDeleteAccount.text = "Tüm Yerel Verilerimi Kalıcı Olarak Sil"
         } else {
             val displayName = savedName?.takeIf { it.isNotBlank() }
                 ?: formatNameFromEmail(email)
@@ -126,6 +128,7 @@ class ProfileActivity : AppCompatActivity() {
                 binding.tvAccountBadge.setTextColor(ContextCompat.getColor(this, R.color.amber_primary_dark))
             }
             binding.cardCloudActions.visibility = View.VISIBLE
+            binding.btnDeleteAccount.text = "Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil"
         }
     }
 
@@ -376,6 +379,95 @@ class ProfileActivity : AppCompatActivity() {
                     finish()
                 }
                 .show()
+        }
+
+        binding.btnDeleteAccount.setOnClickListener {
+            showDeleteAccountConfirmDialog()
+        }
+    }
+
+    private fun showDeleteAccountConfirmDialog() {
+        val isGuest = viewModel.isGuest()
+        val title = if (isGuest) "Tüm Yerel Verileri Sil" else "Hesabı Kalıcı Olarak Sil"
+        val message = if (isGuest) {
+            "Bu cihazdaki tüm kovanlarınız, bakım kayıtlarınız, sesli notlarınız, profil fotoğrafınız ve hatırlatmalarınız kalıcı olarak silinecektir. Bu işlem geri alınamaz!"
+        } else {
+            "Firebase hesabınız (${viewModel.currentEmail().orEmpty()}), buluttaki tüm yedekleriniz ve bu cihazdaki tüm kovan/bakım kayıtlarınız, sesli notlarınız ve hatırlatmalarınız KALICI olarak silinecektir. Bu işlem geri alınamaz!"
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Vazgeç", null)
+            .setPositiveButton("Kalıcı Olarak Sil") { _, _ ->
+                executeAccountDeletion(passwordForReauth = null)
+            }
+            .show()
+    }
+
+    private fun showReauthPasswordForDeleteDialog(reason: String) {
+        val input = EditText(this).apply {
+            hint = "Mevcut şifreniz"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Şifre Doğrulaması Gerekli")
+            .setMessage(reason)
+            .setView(container)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Doğrula ve Sil") { _, _ ->
+                val sifre = input.text?.toString().orEmpty()
+                if (sifre.isBlank()) {
+                    Toast.makeText(this, "Lütfen şifrenizi girin.", Toast.LENGTH_SHORT).show()
+                } else {
+                    executeAccountDeletion(passwordForReauth = sifre)
+                }
+            }
+            .show()
+    }
+
+    private fun executeAccountDeletion(passwordForReauth: String?) {
+        binding.btnDeleteAccount.isEnabled = false
+        binding.btnLogout.isEnabled = false
+        Toast.makeText(this, "Hesap ve veriler siliniyor...", Toast.LENGTH_SHORT).show()
+
+        viewModel.hesabiVeTumVerileriSil(passwordForReauth) { result ->
+            if (isFinishing || isDestroyed) return@hesabiVeTumVerileriSil
+            binding.btnDeleteAccount.isEnabled = true
+            binding.btnLogout.isEnabled = true
+
+            result.fold(
+                onSuccess = {
+                    Toast.makeText(
+                        this,
+                        "Hesabınız ve tüm verileriniz kalıcı olarak silindi.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    val intent = Intent(this, AuthActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                },
+                onFailure = { error ->
+                    if (error is ReauthRequiredException) {
+                        showReauthPasswordForDeleteDialog(
+                            error.message ?: "Hesabınızı silmek için şifrenizi tekrar girin."
+                        )
+                    } else {
+                        Toast.makeText(
+                            this,
+                            error.message ?: "Hesap silinemedi. Lütfen tekrar deneyin.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            )
         }
     }
 

@@ -231,6 +231,64 @@ class KovanRepository(
         sessionManager.logout()
     }
 
+    /**
+     * Google Play Hesap Silme Politikası ve KVKK gereği kullanıcının hesabını,
+     * tüm bulut (Firebase Auth + Firestore) kayıtlarını, yerel Room veritabanını,
+     * sesli notlarını, profil fotoğrafını ve yerel hatırlatma alarmlarını kalıcı olarak siler.
+     */
+    suspend fun hesabiVeTumVerileriSil(sifreOnayi: String? = null): Result<Unit> {
+        val uid = activeUserId()
+        val email = currentEmail()
+        val guestMode = isGuest()
+
+        // 1. Bulut hesabıysa önce Firebase Firestore belgelerini ve Auth hesabını sil
+        if (!guestMode && cloudSyncService.isConfigured) {
+            val cloudResult = cloudSyncService.deleteAccountAndCloudData(
+                userId = uid,
+                email = email,
+                passwordForReauth = sifreOnayi
+            )
+            if (cloudResult.isFailure) {
+                return cloudResult
+            }
+        }
+
+        // 2. Tüm kovan alarmlarını iptal et
+        val kovanlar = kovanDao.kullaniciKovanlariniGetir(uid)
+        kovanlar.forEach { kovan ->
+            BakimHatirlatmaScheduler.iptalEt(appContext, kovan.kovanId)
+        }
+
+        // 3. Kullanıcıya ait tüm yerel sesli notları sil
+        val bakimlar = bakimKaydiDao.kullaniciBakimlariniGetir(uid)
+        bakimlar.forEach { kayit ->
+            kayit.sesliNotYolu?.let { yol ->
+                runCatching { File(yol).delete() }
+            }
+        }
+        kovanlar.forEach { kovan ->
+            kovan.sonSesliNotYolu?.let { yol ->
+                runCatching { File(yol).delete() }
+            }
+        }
+
+        // 4. Yerel profil fotoğrafı ve geçici CSV dışa aktarımlarını temizle
+        sessionManager.getProfilePhotoPath(uid)?.let { photoPath ->
+            runCatching { File(photoPath).delete() }
+        }
+        runCatching {
+            File(appContext.cacheDir, "exports").deleteRecursively()
+        }
+
+        // 5. Room'dan kullanıcıyı sil (ForeignKey.CASCADE tüm kovanları ve bakım kayıtlarını da siler)
+        kullaniciDao.silById(uid)
+
+        // 6. Oturum ve yerel tercih kimlik bilgilerini temizle
+        cloudSyncService.signOut()
+        sessionManager.clearUserData(uid, email)
+        return Result.success(Unit)
+    }
+
     suspend fun ensureActiveUserExists(): String {
         val uid = activeUserId()
         if (kullaniciDao.idIleGetir(uid) == null) {

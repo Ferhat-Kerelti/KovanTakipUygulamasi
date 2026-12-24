@@ -5,12 +5,15 @@ import com.ferhat.kovantakip.model.BakimKaydiEntity
 import com.ferhat.kovantakip.model.KovanEntity
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
@@ -254,8 +257,7 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     "ilaclama_yapildi_mi" to kayit.ilaclamaYapildiMi,
                     "kat_islemi_yapildi_mi" to kayit.katIslemiYapildiMi,
                     "diger_islem" to kayit.digerIslem,
-                    "bakim_notu" to kayit.bakimNotu,
-                    "sesli_not_yolu" to kayit.sesliNotYolu
+                    "bakim_notu" to kayit.bakimNotu
                 )
                 batch.set(docRef, map, SetOptions.merge())
             }
@@ -285,6 +287,70 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteAccountAndCloudData(
+        userId: String,
+        email: String?,
+        passwordForReauth: String?
+    ): Result<Unit> {
+        if (!isConfigured) return Result.success(Unit)
+        if (!isNetworkAvailable) {
+            return Result.failure(
+                IllegalStateException("Bulut hesabınızı kalıcı olarak silmek için internet bağlantısı gereklidir.")
+            )
+        }
+
+        return try {
+            var currentUser = auth().currentUser
+            if ((currentUser == null || currentUser.uid != userId) &&
+                !email.isNullOrBlank() &&
+                !passwordForReauth.isNullOrBlank()
+            ) {
+                currentUser = auth().signInWithEmailAndPassword(email, passwordForReauth).await().user
+            }
+            if (currentUser == null || currentUser.uid != userId) {
+                return Result.failure(
+                    ReauthRequiredException("Güvenlik nedeniyle hesabınızı silmek için mevcut şifrenizi girmeniz gerekiyor.")
+                )
+            }
+
+            val userEmail = currentUser.email ?: email
+            if (!passwordForReauth.isNullOrBlank() && !userEmail.isNullOrBlank()) {
+                val credential = EmailAuthProvider.getCredential(userEmail, passwordForReauth)
+                currentUser.reauthenticate(credential).await()
+            }
+
+            // 1. Önce Firestore'daki tüm bakım kayıtları, kovanlar ve kullanıcı belgesini temizle
+            val db = firestore()
+            val userRef = db.collection(COLLECTION_USERS).document(userId)
+            val refsToDelete = mutableListOf<DocumentReference>()
+            val kovanSnap = userRef.collection(COLLECTION_KOVANLAR).get().await()
+            for (kDoc in kovanSnap.documents) {
+                val bakimSnap = kDoc.reference.collection(COLLECTION_BAKIM_KAYITLARI).get().await()
+                for (bDoc in bakimSnap.documents) {
+                    refsToDelete.add(bDoc.reference)
+                }
+                refsToDelete.add(kDoc.reference)
+            }
+            refsToDelete.add(userRef)
+
+            for (chunk in refsToDelete.chunked(400)) {
+                val batch = db.batch()
+                chunk.forEach { batch.delete(it) }
+                batch.commit().await()
+            }
+
+            // 2. Firebase Authentication hesabını kalıcı olarak sil
+            currentUser.delete().await()
+            Result.success(Unit)
+        } catch (e: FirebaseAuthRecentLoginRequiredException) {
+            Result.failure(
+                ReauthRequiredException("Güvenlik nedeniyle hesabınızı silmeden önce mevcut şifrenizi girmeniz gerekiyor.")
+            )
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(turkishAuthError(e)))
         }
     }
 

@@ -1,8 +1,8 @@
-# Kovan Takip Uygulaması (`v1.5`)
+# Kovan Takip Uygulaması (`v1.6`)
 
 > **Arıcılar için internetsiz (Offline-First), eldiven dostu saha kovan ve bakım takip uygulaması.**
 >
-> **Geliştirici:** Ferhat Kerelti (`231903025`) &nbsp;|&nbsp; **Paket Adı:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.5` (`versionCode = 7`, Room `v6`)
+> **Geliştirici:** Ferhat Kerelti (`231903025`) &nbsp;|&nbsp; **Paket Adı:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.6` (`versionCode = 8`, Room `v6`, Üretim Hazır)
 
 ---
 
@@ -86,11 +86,13 @@ Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-F
 
 ---
 
-## 6. Güvenlik ve Gizlilik
+## 6. Güvenlik ve Gizlilik (Üretim Standartları)
 
-- **Firestore Güvenlik Kuralları ([`firestore.rules`](firestore.rules)):** Owner-Only (`request.auth.uid == userId`) erişim kontrolüyle her kullanıcı yalnızca kendi verilerine erişebilir.
+- **Firestore Güvenlik Kuralları ([`firestore.rules`](firestore.rules)):** Owner-Only (`request.auth.uid == userId`) erişim kontrolü ve belge şema doğrulamasıyla her kullanıcı yalnızca kendi verilerine erişebilir.
+- **Uygulama İçi Kalıcı Hesap Silme:** Google Play Hesap Silme Politikası ve KVKK gereği *Profil → Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil* ile Firebase Auth hesabı, Cloud Firestore yedekleri, yerel Room veritabanı, sesli notlar ve alarmlar tek adımda kalıcı olarak silinir.
+- **Cihaz ve Ağ Güvenliği:** `usesCleartextTraffic="false"` (yalnızca HTTPS), `allowBackup="false"`, çevrimdışı girişte tuzlu `PBKDF2WithHmacSHA256` özetleme ve release derlemelerinde **R8 / ProGuard** kod koruma ve kaynak küçültme (`isMinifyEnabled = true`, `isShrinkResources = true`).
 - **Yerel Veriler:** Sesli notlar (`.m4a`), profil fotoğrafı ve CSV dışa aktarım dosyaları yalnızca cihaz içi korumalı alanda tutulur.
-- **Canlı Gizlilik Politikası:** [https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html)
+- **Canlı Gizlilik Politikası & KVKK / Hesap Silme:** [https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html) ([Hesap Silme Yönergesi](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html#hesap-silme))
 - **6 Haftalık Kümülatif AI Günlüğü ve AI Hataları (32 Satır):** [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md)
 
 ---
@@ -101,3 +103,4 @@ Projenin 1. haftada atanan kişisel teknik kısıtı **çevrimdışı (Offline-F
 - **`v1.1` (`versionCode = 2`):** Hata yönetimi, ekran döndürme koruması, çift kayıt önleyici `Mutex` + `WorkManager` akışı.
 - **`v1.2–v1.4` (`versionCode = 3–5`):** Testçi geri bildirimleri — sekmeli Giriş/Kayıt + Şifremi Unuttum, arama & uyarı filtresi, sürükle-bırak sıralama, Kraliçe Arı terminolojisi, hastalık türü, sınırsız 10'ar çerçeve, Açık/Koyu Tema, Play In-App Flexible Update, yenilenen kovan/bakım formları.
 - **`v1.5` (`versionCode = 7`, Room `v6`):** Kovan GPS konumu & OpenStreetMap Arılık Haritası (GPS'siz **Haritadan Elle Pinle** yedeğiyle), internetsiz `AlarmManager` bakım hatırlatmaları (`Test 10 sn` dâhil), 81 il destekli isteğe bağlı **Saha Hava & Bölgesel Sezon Rehberi**, çevrimdışı **CSV / Excel** rapor dışa aktarımı ve gelişmiş `onResume` / manuel Play güncelleme kontrolü.
+- **`v1.6` (`versionCode = 8`, Üretim Hazır):** Uygulama içi kalıcı **Hesabımı ve Tüm Verilerimi Sil** (Firebase Auth + Firestore + Room + yerel ses/fotoğraf/alarmlar), `allowBackup="false"`, `usesCleartextTraffic="false"`, tuzlu `PBKDF2WithHmacSHA256` çevrimdışı doğrulama, **R8 / ProGuard** kod koruma ve KVKK uyumlu gizlilik politikası.

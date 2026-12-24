@@ -771,7 +771,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Kovan Takip • Sürüm 1.5 (Offline-First)"
+                        android:text="Kovan Takip • Sürüm 1.6 (Offline-First)"
                         android:textColor="@color/text_muted"
                         android:textSize="14sp" />
 
@@ -825,6 +825,18 @@
                 app:cornerRadius="16dp"
                 app:strokeColor="@color/status_danger"
                 app:strokeWidth="1.5dp" />
+
+            <!-- Hesabı ve Tüm Verileri Kalıcı Sil (Google Play Zorunlu Hesap Silme Politikası) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteAccount"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:text="Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil"
+                android:textColor="@color/status_danger"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
         </LinearLayout>
     </ScrollView>

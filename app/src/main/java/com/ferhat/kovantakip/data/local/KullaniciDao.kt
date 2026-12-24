@@ -20,4 +20,7 @@ interface KullaniciDao {
 
     @Query("UPDATE kullanicilar SET son_senkronizasyon = :zaman WHERE user_id = :userId")
     suspend fun sonSenkronizasyonGuncelle(userId: String, zaman: Long)
+
+    @Query("DELETE FROM kullanicilar WHERE user_id = :userId")
+    suspend fun silById(userId: String)
 }

@@ -245,6 +245,18 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         repository.cikisYap()
     }
 
+    fun hesabiVeTumVerileriSil(
+        sifreOnayi: String? = null,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                repository.hesabiVeTumVerileriSil(sifreOnayi)
+            }
+            onResult(result)
+        }
+    }
+
     fun exportHivesCsv(onResult: (Result<CsvExportResult>) -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kovan Takip — Gizlilik Politikası</title>
+    <title>Kovan Takip — Gizlilik Politikası, KVKK Aydınlatma ve Hesap Silme</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -14,24 +14,24 @@
             padding: 24px 16px;
         }
         .container {
-            max-width: 780px;
+            max-width: 820px;
             margin: 0 auto;
             background: #FFFFFF;
             border: 1px solid #EFE2C6;
             border-radius: 16px;
             padding: 32px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
         }
         h1 {
             color: #B45309;
             margin-top: 0;
-            font-size: 26px;
+            font-size: 25px;
         }
         h2 {
             color: #1F2937;
             margin-top: 26px;
             font-size: 18px;
-            border-bottom: 1px solid #EFE2C6;
+            border-bottom: 1.5px solid #EFE2C6;
             padding-bottom: 6px;
         }
         p, li {
@@ -47,102 +47,154 @@
             display: inline-block;
             background: #FEF3C7;
             color: #B45309;
-            padding: 4px 10px;
+            padding: 4px 12px;
             border-radius: 999px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             margin-bottom: 10px;
+        }
+        .callout {
+            background: #FFFDF5;
+            border: 1px solid #FCD34D;
+            border-left: 4px solid #D97706;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin: 14px 0;
+        }
+        .callout-danger {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-left: 4px solid #DC2626;
+        }
+        code {
+            background: #FEF3C7;
+            color: #9A3412;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 13.5px;
+        }
+        a {
+            color: #B45309;
+            font-weight: 600;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <span class="badge">Kovan Takip (com.ferhat.kovantakip)</span>
-        <h1>Gizlilik Politikası</h1>
-        <p class="meta">Son Güncelleme: 20 Aralık 2026 • Geliştirici: Ferhat Kerelti</p>
+        <span class="badge">Kovan Takip (com.ferhat.kovantakip) • Sürüm 1.6</span>
+        <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
+        <p class="meta">Son Güncelleme: 24 Aralık 2026 &nbsp;•&nbsp; Veri Sorumlusu / Geliştirici: Ferhat Kerelti</p>
 
         <p>
-            <strong>Kovan Takip</strong> mobil uygulaması, arıcıların internet erişimi olmayan arazilerde
-            kovan ve bakım kayıtlarını tutabilmesi ve isteğe bağlı olarak kendi hesaplarına yedekleyebilmesi
-            için geliştirilmiştir. Bu gizlilik politikası, uygulama tarafından hangi verilerin nasıl işlendiğini açıklar.
+            <strong>Kovan Takip</strong> mobil uygulaması, gezginci ve hobi arıcıların internet erişimi olmayan arazilerde
+            kovan ve bakım kayıtlarını güvenle tutabilmesi ve isteğe bağlı olarak kendi hesaplarına yedekleyebilmesi
+            için geliştirilmiştir. Bu metin, <strong>Google Play Kullanıcı Verileri Politikası</strong> ve
+            <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong> uyarınca hangi verilerin nasıl
+            işlendiğini, korunduğunu ve silinebileceğini açıklar.
         </p>
 
         <h2>1. Toplanan ve İşlenen Veriler</h2>
         <ul>
             <li>
                 <strong>Hesap Bilgileri (İsteğe Bağlı):</strong> Kullanıcı e-posta ve şifre ile kayıt olmayı seçerse,
-                kimlik doğrulama ve profil gösterimi amacıyla <strong>Ad Soyad</strong>, <strong>e-posta adresi</strong>
-                ve benzersiz kullanıcı kimliği (UID) <strong>Firebase Authentication</strong> üzerinden işlenir.
-                <em>Misafir / Offline Modu</em> seçildiğinde hiçbir kişisel hesap bilgisi toplanmaz.
+                kimlik doğrulama, şifre sıfırlama ve profil gösterimi amacıyla <strong>Ad Soyad</strong>,
+                <strong>e-posta adresi</strong> ve benzersiz kullanıcı kimliği (UID) <strong>Firebase Authentication</strong>
+                üzerinden işlenir. <em>Misafir / Offline Modu</em> seçildiğinde hiçbir kişisel hesap bilgisi toplanmaz ve
+                buluta aktarılmaz.
             </li>
             <li>
-                <strong>Profil Fotoğrafı ve Uygulama Tercihleri (Yalnızca Cihazda):</strong> Kullanıcının isteğe bağlı olarak
-                eklediği profil fotoğrafı, açık/koyu tema tercihi ve arılık ayarları yalnızca cihazın uygulamaya özel korumalı
-                dahili alanında saklanır; buluta yüklenmez ve üçüncü taraflarla paylaşılmaz.
+                <strong>Profil Fotoğrafı ve Uygulama Tercihleri (Yalnızca Cihazda):</strong> Kullanıcının isteğe bağlı
+                eklediği profil fotoğrafı, açık/koyu tema tercihi ve arılık ayarları yalnızca cihazın uygulamaya özel
+                korumalı dahili alanında saklanır; buluta yüklenmez ve üçüncü taraflarla paylaşılmaz.
             </li>
             <li>
-                <strong>Kovan ve Bakım Kayıtları:</strong> Kullanıcının girdiği kovan adı/numarası, çerçeve sayısı,
-                kraliçe arı, hastalık ve oğul kayıtları öncelikle cihazın kendi korumalı yerel veritabanında (SQLite / Room) saklanır.
-                Kullanıcı hesapla giriş yaptığında bu kayıtlar yedekleme amacıyla <strong>Google Cloud Firestore</strong> üzerinde
-                yalnızca ilgili kullanıcıya özel alanda tutulur.
+                <strong>Kovan ve Bakım Kayıtları:</strong> Girilen kovan adı, çerçeve sayısı, kraliçe arı, hastalık/tür,
+                koloni gücü, bal/polen stoğu ve oğul kayıtları öncelikle cihazın kendi korumalı yerel veritabanında
+                (SQLite / Room) saklanır. Hesapla oturum açılmışsa yalnızca yedekleme amacıyla <strong>Google Cloud Firestore</strong>
+                üzerinde ilgili kullanıcıya özel alanda tutulur.
             </li>
             <li>
-                <strong>Mikrofon İzni ve Sesli Notlar (<code>RECORD_AUDIO</code>):</strong> Mikrofon izni yalnızca kullanıcı
-                bakım ekranında "Sesli Not Kaydet" butonuna bastığında kullanılır. Kaydedilen <code>.m4a</code> ses dosyaları
-                yalnızca cihazın uygulamaya özel dahili depolama alanında saklanır; buluta yüklenmez ve üçüncü taraflarla paylaşılmaz.
+                <strong>Mikrofon İzni ve Sesli Notlar (<code>RECORD_AUDIO</code> — İsteğe Bağlı):</strong> Yalnızca kullanıcı
+                bakım ekranında "Sesli Not Kaydet" butonuna dokunduğunda kullanılır. Kaydedilen <code>.m4a</code> dosyaları
+                <strong>yalnızca cihaz içinde</strong> saklanır; buluta gönderilmez ve üçüncü taraflarla paylaşılmaz.
             </li>
             <li>
                 <strong>Kovan GPS Konumu (<code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code> — İsteğe Bağlı):</strong>
-                Konum izni yalnızca kullanıcı bir kovana GPS konumu eklemek veya haritada kendi konumunu görmek istediğinde kullanılır;
-                arka planda takip yapılmaz. Kullanıcının kaydettiği kovan koordinatları (enlem/boylam) yerel veritabanında tutulur ve
-                oturum açıksa yalnızca kullanıcının kendi Firebase bulut hesabına yedeklenir; üçüncü taraflarla paylaşılmaz.
+                Konum izni yalnızca kullanıcı ön planda "GPS ile Al" veya haritada "Konumuma Git" butonuna bastığında
+                kullanılır; <strong>arka planda konum takibi yapılmaz</strong>. Kullanıcı konum izni vermeden de
+                "Haritadan Elle Pinle" özelliğiyle kovan yerini işaretleyebilir. Kaydedilen koordinatlar yalnızca kullanıcının
+                cihazında ve (oturum açıksa) kendi Firebase hesabında saklanır.
             </li>
             <li>
                 <strong>Yerel Bakım Hatırlatma Bildirimleri (<code>POST_NOTIFICATIONS</code> — İsteğe Bağlı):</strong>
-                Bildirim izni yalnızca kullanıcının seçtiği kovanlar için cihaz üzerinde internetsiz (<code>AlarmManager</code>)
-                periyodik bakım hatırlatması göstermek amacıyla kullanılır.
+                Yalnızca kullanıcının seçtiği kovanlar için cihaz içinde internetsiz (<code>AlarmManager</code>) periyodik
+                bakım hatırlatması göstermek amacıyla kullanılır.
             </li>
             <li>
                 <strong>İsteğe Bağlı Hava Koşulları &amp; Çevrimdışı CSV Dışa Aktarım:</strong>
-                Kullanıcı "Hava &amp; Sezon Önerisi" seçeneğini açık bıraktığında ve internet bağlantısı bulunduğunda, yalnızca
-                yaklaşık bölge/kovan koordinatı herhangi bir kişisel kimlik bilgisi eklenmeden ücretsiz Open-Meteo hava servisine
-                sorgulanır; internet yokken hiçbir ağ isteği yapılmaz. CSV/Excel rapor dışa aktarımı tamamen cihaz içinde çevrimdışı
-                gerçekleşir ve yalnızca kullanıcının seçtiği uygulamayla paylaşılır.
+                Kullanıcı "Hava &amp; Sezon Önerisi" seçeneğini açık tuttuğunda ve internet varken, seçilen ilin veya kovanın
+                yaklaşık koordinatı hiçbir kişisel kimlik bilgisi eklenmeden ücretsiz Open-Meteo hava servisine sorgulanır;
+                internet yokken hiçbir ağ isteği yapılmaz. CSV/Excel dışa aktarımı tamamen cihaz içinde çevrimdışı gerçekleşir
+                ve dosya yalnızca kullanıcının kendi seçtiği uygulamayla paylaşılır.
             </li>
         </ul>
 
-        <h2>2. Verilerin Kullanım Amacı</h2>
-        <p>Toplanan veriler yalnızca şu amaçlarla kullanılır:</p>
+        <h2>2. Üçüncü Taraf Altyapı Sağlayıcıları ve Veri Güvenliği</h2>
         <ul>
-            <li>Kovan ve bakım kayıtlarının çevrimdışı (offline) olarak cihazda saklanması ve görüntülenmesi,</li>
-            <li>Kullanıcının isteğiyle hesap bazlı bulut yedekleme ve cihazlar arası veri eşitleme (Firebase),</li>
-            <li>Bakım gecikmesi, kraliçe arı ve hastalık uyarılarının kullanıcıya gösterilmesi.</li>
+            <li><strong>Reklam ve Veri Satışı Yoktur:</strong> Uygulamada hiçbir reklam ağı (AdMob vb.) veya kullanıcı takip SDK'sı bulunmaz; verileriniz satılmaz ve pazarlama amacıyla üçüncü taraflarla paylaşılmaz.</li>
+            <li><strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Yalnızca hesap oluşturan kullanıcıların oturum ve bulut yedekleme verilerini barındırır. Tüm iletişim HTTPS/TLS ile şifrelenir ve <strong>Owner-Only (<code>request.auth.uid == userId</code>)</strong> güvenlik kuralları uygulanır.</li>
+            <li><strong>OpenStreetMap (osmdroid) &amp; Open-Meteo:</strong> Yalnızca harita görselleri ve isteğe bağlı anlık hava verisi için kişisel kimlik bilgisi içermeyen standart HTTPS istekleri yapılır.</li>
+            <li><strong>Cihaz İçi Güvenlik:</strong> Uygulama yalnızca şifreli HTTPS bağlantılarına izin verir (<code>usesCleartextTraffic="false"</code>), cihaz yedeğiyle veri sızmasını kapatır (<code>allowBackup="false"</code>) ve çevrimdışı giriş doğrulamasında tuzlu <code>PBKDF2WithHmacSHA256</code> özetleme kullanır.</li>
         </ul>
 
-        <h2>3. Veri Paylaşımı ve Güvenlik</h2>
-        <ul>
-            <li>Kullanıcı verileri reklam amaçlı kullanılmaz, satılmaz ve üçüncü taraf reklam ağlarıyla paylaşılmaz.</li>
-            <li>Bulut yedeklemesinde veriler aktarım sırasında HTTPS/TLS ile şifrelenir.</li>
-            <li>Cloud Firestore üzerinde <strong>Owner-Only (Yalnızca Sahibi Erişebilir)</strong> güvenlik kuralları uygulanır; her kullanıcı yalnızca kendi kimliğiyle (<code>request.auth.uid</code>) eşleşen kovan ve bakım verilerine erişebilir.</li>
-            <li>Misafir modunda tutulan veriler buluta hiç gönderilmez.</li>
-        </ul>
+        <h2 id="hesap-silme">3. Hesap ve Verilerin Kalıcı Olarak Silinmesi</h2>
+        <div class="callout callout-danger">
+            <strong>Yöntem 1 — Uygulama İçinden Anında Silme (Önerilen):</strong><br>
+            Uygulamada <strong>Profil ve Ayarlar</strong> ekranını açın, en alttaki
+            <strong>"Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil"</strong> (Misafir modunda <em>"Tüm Yerel Verilerimi Kalıcı Olarak Sil"</em>)
+            butonuna dokunun ve onaylayın. Bu işlem;
+            <ul>
+                <li>Firebase Authentication kullanıcı hesabınızı,</li>
+                <li>Cloud Firestore'daki tüm profil, kovan ve bakım kayıtlarınızı,</li>
+                <li>Cihazdaki yerel veritabanını, tüm sesli notları (<code>.m4a</code>), profil fotoğrafınızı ve yerel alarmları</li>
+            </ul>
+            <strong>anında ve geri döndürülemez biçimde siler.</strong>
+        </div>
+        <div class="callout">
+            <strong>Yöntem 2 — Web / E-posta Üzerinden Silme Talebi:</strong><br>
+            Uygulamaya erişiminiz yoksa, kayıtlı e-posta adresinizden <strong>"Kovan Takip Hesap Silme Talebi"</strong>
+            konusuyla <a href="mailto:ferhatkerelti1@gmail.com">ferhatkerelti1@gmail.com</a> adresine yazabilirsiniz.
+            Kimlik doğrulamasının ardından hesabınız ve bulutta tutulan tüm verileriniz en geç <strong>7 iş günü içinde</strong>
+            kalıcı olarak silinir ve size e-posta ile bilgi verilir. Hiçbir veri silme sonrası saklanmaz.
+        </div>
 
-        <h2>4. Veri Saklama ve Silme Hakları</h2>
+        <h2>4. KVKK (6698 Sayılı Kanun) Kapsamında Haklarınız</h2>
         <p>
-            Kullanıcılar uygulama içinden herhangi bir kovanı sildiğinde, o kovana bağlı tüm bakım kayıtları ve yerel sesli notlar
-            cihazdan ve (oturum açıksa) buluttan kalıcı olarak silinir. Hesabınızın ve tüm bulut verilerinizin tamamen silinmesini
-            talep etmek için aşağıdaki iletişim adresinden bize ulaşabilirsiniz.
+            6698 sayılı KVKK'nın 11. maddesi uyarınca veri sorumlusuna başvurarak; kişisel verilerinizin işlenip
+            işlenmediğini öğrenme, işlenmişse buna ilişkin bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp
+            kullanılmadığını öğrenme, eksik veya yanlış işlenmiş verilerin düzeltilmesini ve şartları çerçevesinde
+            silinmesini/yok edilmesini talep etme haklarına sahipsiniz. Taleplerinizi aşağıdaki iletişim adresinden
+            iletebilirsiniz.
         </p>
 
-        <h2>5. Çocukların Gizliliği</h2>
+        <h2>5. Saha, Hava ve İlaçlama Önerileri Hakkında Sorumluluk Reddi</h2>
         <p>
-            Uygulama arıcılık faaliyetlerine yöneliktir ve 13 yaşından küçük çocuklardan bilerek kişisel veri toplamaz.
+            Uygulama içinde isteğe bağlı olarak sunulan hava koşulları, bölgesel bal mevsimi ve Varroa/bakım zamanlaması
+            önerileri <strong>yalnızca genel bilgilendirme amaçlıdır</strong>. Herhangi bir ilaçlama veya tedavi
+            uygulamasında mutlaka Tarım ve Orman Bakanlığı ruhsatlı ürün etiket talimatlarına ve yetkili veteriner hekim /
+            arıcılık uzmanlarının yönlendirmelerine uyulmalıdır.
         </p>
 
-        <h2>6. İletişim</h2>
+        <h2>6. Çocukların Gizliliği</h2>
         <p>
-            Gizlilik politikamızla ilgili her türlü soru veya veri silme talebi için iletişim:
-            <br><strong>E-posta:</strong> ferhatkerelti1@gmail.com
+            Kovan Takip arıcılık faaliyetlerine yöneliktir ve 13 yaşından küçük çocuklardan bilerek kişisel veri toplamaz.
+        </p>
+
+        <h2>7. İletişim</h2>
+        <p>
+            Gizlilik politikası, KVKK başvuruları veya hesap silme talepleri için iletişim:
+            <br><strong>Geliştirici / Veri Sorumlusu:</strong> Ferhat Kerelti
+            <br><strong>E-posta:</strong> <a href="mailto:ferhatkerelti1@gmail.com">ferhatkerelti1@gmail.com</a>
         </p>
     </div>
 </body>
