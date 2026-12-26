@@ -309,7 +309,7 @@ object WeatherSeasonHelper {
         )
     }
 
-    private fun findNearestTurkishCity(lat: Double, lng: Double): BeekeepingCity? {
+    fun findNearestTurkishCity(lat: Double, lng: Double): BeekeepingCity? {
         if (lat !in 35.5..42.6 || lng !in 25.4..45.2) return null
         return CITIES.minByOrNull { c ->
             val dLat = c.lat - lat
@@ -321,9 +321,10 @@ object WeatherSeasonHelper {
     private fun fetchOpenMeteo(lat: Double, lng: Double, cacheKey: String): LiveWeatherData? {
         var conn: HttpURLConnection? = null
         return try {
+            // Gizlilik koruması: Open-Meteo'ya tam kovan koordinatı yerine ~1.1 km yuvarlanmış yaklaşık konum gönderilir.
             val urlStr = String.format(
                 Locale.US,
-                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
+                "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f" +
                     "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation" +
                     "&timezone=auto",
                 lat,

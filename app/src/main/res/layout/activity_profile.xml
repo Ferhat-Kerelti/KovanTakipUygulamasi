@@ -683,7 +683,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Tamamen internetsiz çalışır • Türkçe Excel ve Google E-Tablolar ile uyumlu"
+                        android:text="Yetkili hesap doğrulamalı • Konum gizliliği korumalı • Çevrimdışı Excel uyumlu"
                         android:textColor="@color/text_muted"
                         android:textSize="12sp" />
 

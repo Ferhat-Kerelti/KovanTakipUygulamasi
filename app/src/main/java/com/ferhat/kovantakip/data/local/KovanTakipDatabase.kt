@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ferhat.kovantakip.model.BakimKaydiEntity
 import com.ferhat.kovantakip.model.KullaniciEntity
 import com.ferhat.kovantakip.model.KovanEntity
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
     entities = [
@@ -16,9 +18,10 @@ import com.ferhat.kovantakip.model.KovanEntity
         KovanEntity::class,
         BakimKaydiEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
+@TypeConverters(GeoCryptoConverters::class)
 abstract class KovanTakipDatabase : RoomDatabase() {
 
     abstract fun kullaniciDao(): KullaniciDao
@@ -129,25 +132,79 @@ abstract class KovanTakipDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 1. Android Keystore AES-256-GCM şifreli koordinat sütunlarını ekle
+                db.execSQL("ALTER TABLE kovanlar ADD COLUMN enlem_sifreli TEXT")
+                db.execSQL("ALTER TABLE kovanlar ADD COLUMN boylam_sifreli TEXT")
+
+                // 2. Mevcut düz metin GPS koordinatlarını veri kaybı olmadan şifrele
+                val rows = mutableListOf<Triple<String, Double?, Double?>>()
+                db.query(
+                    "SELECT kovan_id, enlem, boylam FROM kovanlar WHERE enlem IS NOT NULL OR boylam IS NOT NULL"
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        val lat = if (!cursor.isNull(1)) cursor.getDouble(1) else null
+                        val lng = if (!cursor.isNull(2)) cursor.getDouble(2) else null
+                        rows.add(Triple(id, lat, lng))
+                    }
+                }
+                for ((id, lat, lng) in rows) {
+                    val encLat = lat?.let { CoordinateCrypto.encrypt(it) }
+                    val encLng = lng?.let { CoordinateCrypto.encrypt(it) }
+                    db.execSQL(
+                        "UPDATE kovanlar SET enlem_sifreli = ?, boylam_sifreli = ? WHERE kovan_id = ?",
+                        arrayOf<Any?>(encLat, encLng, id)
+                    )
+                }
+
+                // 3. Düz metin koordinat sütunlarını sıfırla ve şemadan kaldır (SQLCipher 4.6 = SQLite 3.46+)
+                db.execSQL("UPDATE kovanlar SET enlem = NULL, boylam = NULL")
+                db.execSQL("ALTER TABLE kovanlar DROP COLUMN enlem")
+                db.execSQL("ALTER TABLE kovanlar DROP COLUMN boylam")
+            }
+        }
+
         @Volatile
         private var INSTANCE: KovanTakipDatabase? = null
 
         fun getInstance(context: Context): KovanTakipDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    KovanTakipDatabase::class.java,
-                    DB_NAME
-                )
-                    .addMigrations(
-                        MIGRATION_1_2,
-                        MIGRATION_2_3,
-                        MIGRATION_3_4,
-                        MIGRATION_4_5,
-                        MIGRATION_5_6
+                INSTANCE ?: run {
+                    val appContext = context.applicationContext
+                    System.loadLibrary("sqlcipher")
+
+                    val passphrase = DatabaseKeyManager.getDatabasePassphrase(appContext)
+                    val migrationPassphrase = passphrase.copyOf()
+                    try {
+                        DatabaseKeyManager.migratePlaintextDatabaseIfNeeded(
+                            appContext,
+                            DB_NAME,
+                            migrationPassphrase
+                        )
+                    } finally {
+                        migrationPassphrase.fill(0)
+                    }
+
+                    val factory = SupportOpenHelperFactory(passphrase)
+                    Room.databaseBuilder(
+                        appContext,
+                        KovanTakipDatabase::class.java,
+                        DB_NAME
                     )
-                    .build()
-                    .also { INSTANCE = it }
+                        .openHelperFactory(factory)
+                        .addMigrations(
+                            MIGRATION_1_2,
+                            MIGRATION_2_3,
+                            MIGRATION_3_4,
+                            MIGRATION_4_5,
+                            MIGRATION_5_6,
+                            MIGRATION_6_7
+                        )
+                        .build()
+                        .also { INSTANCE = it }
+                }
             }
         }
     }

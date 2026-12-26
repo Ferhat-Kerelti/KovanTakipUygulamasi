@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import com.ferhat.kovantakip.data.local.BakimKaydiDao
+import com.ferhat.kovantakip.data.local.EncryptedCoord
 import com.ferhat.kovantakip.data.local.KovanDao
 import com.ferhat.kovantakip.data.local.KullaniciDao
 import com.ferhat.kovantakip.data.local.SessionManager
@@ -48,6 +49,17 @@ class KovanRepository(
     fun currentEmail(): String? = sessionManager.currentEmail
     fun isCloudConfigured(): Boolean = cloudSyncService.isConfigured
     fun isOnline(): Boolean = cloudSyncService.isNetworkAvailable
+
+    /**
+     * Hassas işlemler (ör. yetkili CSV dışa aktarma) öncesinde cihazda PBKDF2 ile saklanan
+     * kullanıcı parolasını tamamen çevrimdışı olarak doğrular.
+     */
+    fun verifyCurrentUserPassword(password: String): Boolean {
+        val email = sessionManager.currentEmail ?: return false
+        if (sessionManager.isGuest || password.isBlank()) return false
+        val verifiedUid = sessionManager.verifyLocalCredentials(email, password)
+        return verifiedUid != null && verifiedUid == sessionManager.currentUserId
+    }
 
     var bakimAraligiGun: Int
         get() = sessionManager.bakimAraligiGun
@@ -395,8 +407,8 @@ class KovanRepository(
             sonBakimTarihi = simdi,
             senkronizeEdildiMi = false,
             siraNo = yeniSira,
-            enlem = enlem,
-            boylam = boylam,
+            enlemSifreli = EncryptedCoord.of(enlem),
+            boylamSifreli = EncryptedCoord.of(boylam),
             hatirlatmaPeriyotGun = temizPeriyot,
             sonrakiHatirlatmaTarihi = sonrakiHatirlatma
         )
@@ -457,8 +469,8 @@ class KovanRepository(
     suspend fun kovanKonumGuncelle(kovanId: String, enlem: Double, boylam: Double) {
         val mevcut = kovanDao.idIleGetir(kovanId) ?: return
         val guncel = mevcut.copy(
-            enlem = enlem,
-            boylam = boylam,
+            enlemSifreli = EncryptedCoord.of(enlem),
+            boylamSifreli = EncryptedCoord.of(boylam),
             senkronizeEdildiMi = false
         )
         kovanDao.guncelle(guncel)

@@ -83,7 +83,7 @@
     <div class="container">
         <span class="badge">Kovan Takip (com.ferhat.kovantakip) • Sürüm 1.6</span>
         <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
-        <p class="meta">Son Güncelleme: 24 Aralık 2026 &nbsp;•&nbsp; Veri Sorumlusu / Geliştirici: Ferhat Kerelti</p>
+        <p class="meta">Son Güncelleme: 26 Aralık 2026 &nbsp;•&nbsp; Veri Sorumlusu / Geliştirici: Ferhat Kerelti</p>
 
         <p>
             <strong>Kovan Takip</strong>; gezginci, profesyonel ve hobi arıcıların arılık, kovan sağlığı,
@@ -110,9 +110,11 @@
                 korumalı dahili alanında saklanır; buluta yüklenmez ve üçüncü taraflarla paylaşılmaz.
             </li>
             <li>
-                <strong>Kovan ve Bakım Kayıtları:</strong> Girilen kovan adı, çerçeve sayısı, kraliçe arı, hastalık/tür,
-                koloni gücü, bal/polen stoğu ve oğul kayıtları öncelikle cihazın kendi korumalı yerel veritabanında
-                (SQLite / Room) saklanır. Hesapla oturum açılmışsa yalnızca yedekleme amacıyla <strong>Google Cloud Firestore</strong>
+                <strong>Kovan ve Bakım Kayıtları (Şifreli Yerel Veritabanı):</strong> Girilen kovan adı, çerçeve sayısı,
+                kraliçe arı, hastalık/tür, koloni gücü, bal/polen stoğu ve oğul kayıtları cihaz içinde
+                <strong>SQLCipher (AES-256)</strong> ile şifrelenmiş yerel veritabanında (SQLite / Room) saklanır;
+                veritabanı şifreleme anahtarı <strong>Android Keystore</strong> donanım destekli AES-256-GCM anahtarıyla
+                korunur. Hesapla oturum açılmışsa yalnızca yedekleme amacıyla <strong>Google Cloud Firestore</strong>
                 üzerinde ilgili kullanıcıya özel alanda tutulur.
             </li>
             <li>
@@ -121,11 +123,13 @@
                 <strong>yalnızca cihaz içinde</strong> saklanır; buluta gönderilmez ve üçüncü taraflarla paylaşılmaz.
             </li>
             <li>
-                <strong>Kovan GPS Konumu (<code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code> — İsteğe Bağlı):</strong>
+                <strong>Kovan GPS Konumu (<code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code> — İsteğe Bağlı &amp; Şifreli):</strong>
                 Konum izni yalnızca kullanıcı ön planda "GPS ile Al" veya haritada "Konumuma Git" butonuna bastığında
                 kullanılır; <strong>arka planda konum takibi yapılmaz</strong>. Kullanıcı konum izni vermeden de
-                "Haritadan Elle Pinle" özelliğiyle kovan yerini işaretleyebilir. Kaydedilen koordinatlar yalnızca kullanıcının
-                cihazında ve (oturum açıksa) kendi Firebase hesabında saklanır.
+                "Haritadan Elle Pinle" özelliğiyle kovan yerini işaretleyebilir. Kaydedilen GPS koordinatları,
+                fiziksel kovan güvenliğini korumak amacıyla cihazda SQLCipher'a ek olarak
+                <strong>Android Keystore AES-256-GCM</strong> ile alan bazında şifrelenerek saklanır; oturum açıksa
+                yalnızca kullanıcının kendi <strong>Owner-Only</strong> Firebase hesabında yedeklenir.
             </li>
             <li>
                 <strong>Yerel Bakım Hatırlatma Bildirimleri (<code>POST_NOTIFICATIONS</code> — İsteğe Bağlı):</strong>
@@ -133,11 +137,13 @@
                 bakım hatırlatması göstermek amacıyla kullanılır.
             </li>
             <li>
-                <strong>İsteğe Bağlı Hava Koşulları &amp; Çevrimdışı CSV Dışa Aktarım:</strong>
+                <strong>İsteğe Bağlı Hava Koşulları &amp; Yetkili / Konum Korumalı CSV Dışa Aktarım:</strong>
                 Kullanıcı "Hava &amp; Sezon Önerisi" seçeneğini açık tuttuğunda ve internet varken, seçilen ilin veya kovanın
-                yaklaşık koordinatı hiçbir kişisel kimlik bilgisi eklenmeden ücretsiz Open-Meteo hava servisine sorgulanır;
-                internet yokken hiçbir ağ isteği yapılmaz. CSV/Excel dışa aktarımı tamamen cihaz içinde çevrimdışı gerçekleşir
-                ve dosya yalnızca kullanıcının kendi seçtiği uygulamayla paylaşılır.
+                <strong>~1.1 km yuvarlanmış yaklaşık koordinatı</strong> hiçbir kişisel kimlik bilgisi eklenmeden ücretsiz
+                Open-Meteo hava servisine sorgulanır; internet yokken hiçbir ağ isteği yapılmaz. CSV/Excel dışa aktarımı
+                yalnızca <strong>oturum açmış yetkili kullanıcılara</strong> açıktır, öncesinde cihaz kimlik doğrulaması
+                (parmak izi / ekran kilidi veya hesap şifresi) ister ve kovan güvenliği için konum bilgilerini varsayılan olarak
+                gizler (isteğe bağlı yaklaşık ~1.1 km konum; tam GPS içeren kişisel yedeklerde üçüncü taraf paylaşımı kapatılır).
             </li>
         </ul>
 
@@ -146,7 +152,7 @@
             <li><strong>Reklam ve Veri Satışı Yoktur:</strong> Uygulamada hiçbir reklam ağı (AdMob vb.) veya kullanıcı takip SDK'sı bulunmaz; verileriniz satılmaz ve pazarlama amacıyla üçüncü taraflarla paylaşılmaz.</li>
             <li><strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Yalnızca hesap oluşturan kullanıcıların oturum ve bulut yedekleme verilerini barındırır. Tüm iletişim HTTPS/TLS ile şifrelenir ve <strong>Owner-Only (<code>request.auth.uid == userId</code>)</strong> güvenlik kuralları uygulanır.</li>
             <li><strong>OpenStreetMap (osmdroid) &amp; Open-Meteo:</strong> Yalnızca harita görselleri ve isteğe bağlı anlık hava verisi için kişisel kimlik bilgisi içermeyen standart HTTPS istekleri yapılır.</li>
-            <li><strong>Cihaz İçi Güvenlik:</strong> Uygulama yalnızca şifreli HTTPS bağlantılarına izin verir (<code>usesCleartextTraffic="false"</code>), cihaz yedeğiyle veri sızmasını kapatır (<code>allowBackup="false"</code>) ve çevrimdışı giriş doğrulamasında tuzlu <code>PBKDF2WithHmacSHA256</code> özetleme kullanır.</li>
+            <li><strong>Cihaz İçi Güvenlik:</strong> Yerel veritabanı <strong>SQLCipher AES-256</strong> ile, GPS koordinatları ek olarak <strong>Android Keystore AES-256-GCM</strong> ile şifrelenir. Uygulama yalnızca şifreli HTTPS bağlantılarına izin verir (<code>usesCleartextTraffic="false"</code>), cihaz yedeğiyle veri sızmasını kapatır (<code>allowBackup="false"</code>) ve çevrimdışı giriş doğrulamasında tuzlu <code>PBKDF2WithHmacSHA256</code> özetleme kullanır.</li>
         </ul>
 
         <h2 id="hesap-silme">3. Hesap ve Verilerin Kalıcı Olarak Silinmesi</h2>

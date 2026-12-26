@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -18,10 +19,13 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.data.local.CsvExportHelper
 import com.ferhat.kovantakip.data.local.CsvExportResult
+import com.ferhat.kovantakip.data.local.CsvLocationPrivacyMode
 import com.ferhat.kovantakip.data.remote.ReauthRequiredException
 import com.ferhat.kovantakip.databinding.ActivityProfileBinding
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
@@ -53,12 +57,16 @@ class ProfileActivity : AppCompatActivity() {
         pendingCsvToSave = null
         if (targetUri != null && export != null) {
             val ok = CsvExportHelper.copyToUri(this, export.file, targetUri)
+            // Güvenlik: Kaydedildikten sonra önbellekteki geçici CSV dosyasını hemen temizle
+            CsvExportHelper.deleteExportFile(export.file)
             val msg = if (ok) {
                 "${export.fileName} cihaza kaydedildi."
             } else {
                 "Dosya kaydedilemedi."
             }
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        } else if (export != null && !export.allowExternalShare) {
+            CsvExportHelper.deleteExportFile(export.file)
         }
     }
 
@@ -87,6 +95,9 @@ class ProfileActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (isFinishing) {
+            CsvExportHelper.cleanupTempExports(this)
+        }
         if (::playUpdateHelper.isInitialized) {
             playUpdateHelper.onDestroy()
         }
@@ -307,30 +318,24 @@ class ProfileActivity : AppCompatActivity() {
         }
 
         binding.btnExportHivesCsv.setOnClickListener {
-            binding.btnExportHivesCsv.isEnabled = false
-            viewModel.exportHivesCsv { result ->
-                if (isFinishing || isDestroyed) return@exportHivesCsv
-                binding.btnExportHivesCsv.isEnabled = true
-                result.fold(
-                    onSuccess = { showCsvExportReadyDialog(it) },
-                    onFailure = {
-                        Toast.makeText(this, it.message ?: "CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
-                    }
-                )
+            authorizeAndRunExport {
+                showLocationPrivacyPickerDialog()
             }
         }
 
         binding.btnExportHistoryCsv.setOnClickListener {
-            binding.btnExportHistoryCsv.isEnabled = false
-            viewModel.exportHistoryCsv { result ->
-                if (isFinishing || isDestroyed) return@exportHistoryCsv
-                binding.btnExportHistoryCsv.isEnabled = true
-                result.fold(
-                    onSuccess = { showCsvExportReadyDialog(it) },
-                    onFailure = {
-                        Toast.makeText(this, it.message ?: "Bakım geçmişi CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
-                    }
-                )
+            authorizeAndRunExport {
+                binding.btnExportHistoryCsv.isEnabled = false
+                viewModel.exportHistoryCsv { result ->
+                    if (isFinishing || isDestroyed) return@exportHistoryCsv
+                    binding.btnExportHistoryCsv.isEnabled = true
+                    result.fold(
+                        onSuccess = { showCsvExportReadyDialog(it) },
+                        onFailure = {
+                            Toast.makeText(this, it.message ?: "Bakım geçmişi CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
+                        }
+                    )
+                }
             }
         }
 
@@ -598,26 +603,199 @@ class ProfileActivity : AppCompatActivity() {
         Toast.makeText(this, "Yeni kovan varsayılan kapasitesi $kapasite çerçeve yapıldı.", Toast.LENGTH_SHORT).show()
     }
 
-    private fun showCsvExportReadyDialog(export: CsvExportResult) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("${export.reportTitle} Hazır")
-            .setMessage(
-                "Dosya: ${export.fileName}\n" +
-                    "Kayıt sayısı: ${export.rowCount} satır\n\n" +
-                    "UTF-8 Excel uyumlu CSV dosyası internetsiz olarak oluşturuldu. Paylaşabilir veya doğrudan telefonunuza kaydedebilirsiniz."
+    /**
+     * Güvenlik kapısı: CSV dışa aktarma yalnızca oturum açmış yetkili hesaplara açıktır
+     * ve öncesinde cihaz kimlik doğrulaması (Biyometrik / Ekran Kilidi) veya hesap şifresi gerektirir.
+     */
+    private fun authorizeAndRunExport(onAuthorized: () -> Unit) {
+        if (!viewModel.isLoggedIn() || viewModel.isGuest()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Yetkili Hesap Gerekli")
+                .setMessage(
+                    "Kovan ve konum verilerinizin güvenliği için CSV dışa aktarma işlemi yalnızca oturum açmış yetkili kullanıcılara açıktır.\n\n" +
+                        "Misafir modunda veriler cihazınızda güvenle şifrelenerek saklanır. Rapor dışa aktarmak için hesabınızla giriş yapabilirsiniz."
+                )
+                .setPositiveButton("Tamam", null)
+                .show()
+            return
+        }
+
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        }
+
+        val canUseDeviceAuth = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            BiometricManager.from(this).canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+
+        if (canUseDeviceAuth) {
+            val executor = ContextCompat.getMainExecutor(this)
+            val prompt = BiometricPrompt(
+                this,
+                executor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        if (!isFinishing && !isDestroyed) {
+                            onAuthorized()
+                        }
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                            errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                            errorCode != BiometricPrompt.ERROR_CANCELED
+                        ) {
+                            showPasswordExportVerifyDialog(onAuthorized)
+                        }
+                    }
+                }
             )
-            .setNegativeButton("Kapat", null)
-            .setNeutralButton("Telefona Kaydet") { _, _ ->
-                pendingCsvToSave = export
-                saveCsvDocumentLauncher.launch(export.fileName)
-            }
-            .setPositiveButton("Paylaş") { _, _ ->
-                shareCsvFile(export)
+            val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Yetkili Dışa Aktarma Doğrulaması")
+                .setSubtitle("Kovan raporunu dışa aktarmak için kimliğinizi doğrulayın")
+                .setAllowedAuthenticators(authenticators)
+                .build()
+            prompt.authenticate(promptInfo)
+        } else {
+            showPasswordExportVerifyDialog(onAuthorized)
+        }
+    }
+
+    private fun showPasswordExportVerifyDialog(onAuthorized: () -> Unit) {
+        val input = EditText(this).apply {
+            hint = "Hesap şifreniz"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Yetkili Doğrulama")
+            .setMessage(
+                "Güvenlik gereği CSV dışa aktarma öncesinde ${viewModel.currentEmail().orEmpty()} hesabınızın şifresini doğrulayın."
+            )
+            .setView(container)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Doğrula") { _, _ ->
+                val sifre = input.text?.toString().orEmpty()
+                if (viewModel.verifyCurrentUserPassword(sifre)) {
+                    onAuthorized()
+                } else {
+                    Toast.makeText(this, "Şifre doğrulanamadı. Dışa aktarma iptal edildi.", Toast.LENGTH_LONG).show()
+                }
             }
             .show()
     }
 
+    private fun showLocationPrivacyPickerDialog() {
+        val modes = arrayOf(
+            CsvLocationPrivacyMode.HIDDEN,
+            CsvLocationPrivacyMode.APPROXIMATE,
+            CsvLocationPrivacyMode.EXACT_PERSONAL_ONLY
+        )
+        val labels = modes.map { "${it.title}\n${it.summary}" }.toTypedArray()
+        var selectedIndex = 0
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Konum Gizliliği ve Paylaşım Kontrolü")
+            .setSingleChoiceItems(labels, selectedIndex) { _, which ->
+                selectedIndex = which
+            }
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Raporu Oluştur") { _, _ ->
+                val chosenMode = modes[selectedIndex]
+                if (chosenMode == CsvLocationPrivacyMode.EXACT_PERSONAL_ONLY) {
+                    confirmExactCoordinateExport(chosenMode)
+                } else {
+                    runHivesCsvExport(chosenMode)
+                }
+            }
+            .show()
+    }
+
+    private fun confirmExactCoordinateExport(mode: CsvLocationPrivacyMode) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Fiziksel Güvenlik Uyarısı")
+            .setMessage(
+                "Tam GPS koordinatları kovanlarınızın kesin yerini gösterir ve başkalarının eline geçmesi kovan hırsızlığı riski oluşturabilir.\n\n" +
+                    "Bu nedenle tam koordinatlı raporda 3. parti uygulamalara paylaşım kapatılacak, yalnızca kendi cihazınıza kişisel yedek olarak kaydetmenize izin verilecektir. Devam edilsin mi?"
+            )
+            .setNegativeButton("Vazgeç", null)
+            .setPositiveButton("Anladım, Kişisel Yedek Oluştur") { _, _ ->
+                runHivesCsvExport(mode)
+            }
+            .show()
+    }
+
+    private fun runHivesCsvExport(mode: CsvLocationPrivacyMode) {
+        binding.btnExportHivesCsv.isEnabled = false
+        viewModel.exportHivesCsv(mode) { result ->
+            if (isFinishing || isDestroyed) return@exportHivesCsv
+            binding.btnExportHivesCsv.isEnabled = true
+            result.fold(
+                onSuccess = { showCsvExportReadyDialog(it) },
+                onFailure = {
+                    Toast.makeText(this, it.message ?: "CSV oluşturulamadı.", Toast.LENGTH_LONG).show()
+                }
+            )
+        }
+    }
+
+    private fun showCsvExportReadyDialog(export: CsvExportResult) {
+        val privacyNote = when (export.locationPrivacyMode) {
+            CsvLocationPrivacyMode.HIDDEN ->
+                "Konum koruması: GPS koordinatları rapora yazılmadı (Paylaşıma güvenli)."
+            CsvLocationPrivacyMode.APPROXIMATE ->
+                "Konum koruması: Yaklaşık konum (~1.1 km / il düzeyi) kullanıldı."
+            CsvLocationPrivacyMode.EXACT_PERSONAL_ONLY ->
+                "Konum koruması: Tam GPS koordinatları yalnızca kişisel yedek içindir; dış paylaşım güvenlik nedeniyle devre dışıdır."
+        }
+
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle("${export.reportTitle} Hazır")
+            .setMessage(
+                "Dosya: ${export.fileName}\n" +
+                    "Kayıt sayısı: ${export.rowCount} satır\n\n" +
+                    "$privacyNote"
+            )
+            .setNegativeButton("Kapat") { _, _ ->
+                if (!export.allowExternalShare) {
+                    CsvExportHelper.deleteExportFile(export.file)
+                }
+            }
+
+        if (export.allowExternalShare) {
+            builder
+                .setNeutralButton("Telefona Kaydet") { _, _ ->
+                    pendingCsvToSave = export
+                    saveCsvDocumentLauncher.launch(export.fileName)
+                }
+                .setPositiveButton("Paylaş") { _, _ ->
+                    shareCsvFile(export)
+                }
+        } else {
+            builder.setPositiveButton("Telefona Kaydet (Kişisel Yedek)") { _, _ ->
+                pendingCsvToSave = export
+                saveCsvDocumentLauncher.launch(export.fileName)
+            }
+        }
+        builder.show()
+    }
+
     private fun shareCsvFile(export: CsvExportResult) {
+        if (!export.allowExternalShare) {
+            Toast.makeText(
+                this,
+                "Tam GPS koordinatlı raporlar güvenlik gereği paylaşılamaz. Yalnızca cihazınıza kaydedebilirsiniz.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
         try {
             val uri = CsvExportHelper.getShareUri(this, export.file)
             val shareIntent = Intent(Intent.ACTION_SEND).apply {

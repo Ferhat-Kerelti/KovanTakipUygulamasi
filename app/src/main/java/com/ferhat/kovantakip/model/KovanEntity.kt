@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.ferhat.kovantakip.data.local.EncryptedCoord
 import java.util.UUID
 
 @Entity(
@@ -72,11 +73,11 @@ data class KovanEntity(
     @ColumnInfo(name = "son_yapilan_islemler")
     val sonYapilanIslemler: String? = null,
 
-    @ColumnInfo(name = "enlem")
-    val enlem: Double? = null,
+    @ColumnInfo(name = "enlem_sifreli")
+    val enlemSifreli: EncryptedCoord? = null,
 
-    @ColumnInfo(name = "boylam")
-    val boylam: Double? = null,
+    @ColumnInfo(name = "boylam_sifreli")
+    val boylamSifreli: EncryptedCoord? = null,
 
     @ColumnInfo(name = "hatirlatma_periyot_gun")
     val hatirlatmaPeriyotGun: Int = 0,
@@ -84,6 +85,12 @@ data class KovanEntity(
     @ColumnInfo(name = "sonraki_hatirlatma_tarihi")
     val sonrakiHatirlatmaTarihi: Long? = null
 ) {
+    val enlem: Double?
+        get() = enlemSifreli?.value
+
+    val boylam: Double?
+        get() = boylamSifreli?.value
+
     fun konumVarMi(): Boolean = enlem != null && boylam != null
 
     /**

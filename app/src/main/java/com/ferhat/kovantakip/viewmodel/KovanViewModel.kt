@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.ferhat.kovantakip.KovanTakipApp
 import com.ferhat.kovantakip.data.local.CsvExportHelper
 import com.ferhat.kovantakip.data.local.CsvExportResult
+import com.ferhat.kovantakip.data.local.CsvLocationPrivacyMode
 import com.ferhat.kovantakip.model.KovanEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,9 +42,11 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
     private val _sonSenkronizasyon = MutableLiveData<Long?>()
     val sonSenkronizasyon: LiveData<Long?> = _sonSenkronizasyon
 
+    fun isLoggedIn(): Boolean = repository.isLoggedIn()
     fun isGuest(): Boolean = repository.isGuest()
     fun currentEmail(): String? = repository.currentEmail()
     fun isFirebaseConfigured(): Boolean = repository.isCloudConfigured()
+    fun verifyCurrentUserPassword(password: String): Boolean = repository.verifyCurrentUserPassword(password)
 
     var bakimAraligiGun: Int
         get() = repository.bakimAraligiGun
@@ -257,16 +260,29 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun exportHivesCsv(onResult: (Result<CsvExportResult>) -> Unit) {
+    fun exportHivesCsv(
+        locationPrivacyMode: CsvLocationPrivacyMode = CsvLocationPrivacyMode.HIDDEN,
+        onResult: (Result<CsvExportResult>) -> Unit
+    ) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
+                    if (!repository.isLoggedIn() || repository.isGuest()) {
+                        throw SecurityException(
+                            "Güvenlik gereği CSV dışa aktarma yalnızca oturum açmış yetkili hesaplara açıktır."
+                        )
+                    }
                     val kovanlar = repository.tumKovanlariGetir()
                     if (kovanlar.isEmpty()) {
                         throw IllegalStateException("Dışa aktarılacak kovan bulunamadı.")
                     }
                     val bakimlar = repository.tumBakimlariGetir()
-                    CsvExportHelper.exportHivesSummaryCsv(getApplication(), kovanlar, bakimlar)
+                    CsvExportHelper.exportHivesSummaryCsv(
+                        context = getApplication(),
+                        kovanlar = kovanlar,
+                        bakimlar = bakimlar,
+                        locationPrivacyMode = locationPrivacyMode
+                    )
                 }
             }
             onResult(result)
@@ -277,6 +293,11 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
+                    if (!repository.isLoggedIn() || repository.isGuest()) {
+                        throw SecurityException(
+                            "Güvenlik gereği CSV dışa aktarma yalnızca oturum açmış yetkili hesaplara açıktır."
+                        )
+                    }
                     val kovanlar = repository.tumKovanlariGetir()
                     val bakimlar = repository.tumBakimlariGetir()
                     if (bakimlar.isEmpty()) {

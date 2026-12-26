@@ -388,8 +388,10 @@ class ApiaryMapActivity : AppCompatActivity() {
         if (!initialCentered) {
             initialCentered = true
             val targetHive = focusedHive
-            if (targetHive != null && targetHive.enlem != null && targetHive.boylam != null) {
-                val p = GeoPoint(targetHive.enlem, targetHive.boylam)
+            val targetLat = targetHive?.enlem
+            val targetLng = targetHive?.boylam
+            if (targetHive != null && targetLat != null && targetLng != null) {
+                val p = GeoPoint(targetLat, targetLng)
                 binding.mapView.controller.setZoom(16.0)
                 binding.mapView.controller.setCenter(p)
                 val uyari = targetHive.bakimGeciktiMi(bakimGun) || !targetHive.anaAriVarMi || targetHive.hastalikVarMi

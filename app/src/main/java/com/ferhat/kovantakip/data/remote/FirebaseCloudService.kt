@@ -1,6 +1,7 @@
 package com.ferhat.kovantakip.data.remote
 
 import android.content.Context
+import com.ferhat.kovantakip.data.local.EncryptedCoord
 import com.ferhat.kovantakip.model.BakimKaydiEntity
 import com.ferhat.kovantakip.model.KovanEntity
 import com.google.firebase.FirebaseApp
@@ -385,8 +386,8 @@ class FirebaseCloudService(private val context: Context) : CloudSyncService {
                     sonBakimTarihi = doc.getLong("son_bakim_tarihi") ?: System.currentTimeMillis(),
                     sonBakimNotu = doc.getString("son_bakim_notu"),
                     sonYapilanIslemler = doc.getString("son_yapilan_islemler"),
-                    enlem = doc.getDouble("enlem"),
-                    boylam = doc.getDouble("boylam"),
+                    enlemSifreli = EncryptedCoord.of(doc.getDouble("enlem")),
+                    boylamSifreli = EncryptedCoord.of(doc.getDouble("boylam")),
                     hatirlatmaPeriyotGun = (doc.getLong("hatirlatma_periyot_gun") ?: 0L).toInt(),
                     sonrakiHatirlatmaTarihi = doc.getLong("sonraki_hatirlatma_tarihi"),
                     senkronizeEdildiMi = true,

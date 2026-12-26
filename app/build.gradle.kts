@@ -64,11 +64,16 @@ dependencies {
     // Arka Plan Otomatik Senkronizasyon: WorkManager
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
-    // Yerel Veritabanı: Room (SQLite)
+    // Yerel Veritabanı: Room (SQLite) + SQLCipher (AES-256 tam veritabanı şifreleme)
     val roomVersion = "2.7.1"
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
+    implementation("net.zetetic:sqlcipher-android:4.6.1@aar")
+    implementation("androidx.sqlite:sqlite:2.5.0")
+
+    // Yetkili CSV Dışa Aktarma Doğrulaması (Parmak İzi / Yüz / Cihaz Kilidi)
+    implementation("androidx.biometric:biometric:1.1.0")
 
     // Bulut Servisleri: Firebase Auth & Cloud Firestore
     implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
@@ -81,4 +86,7 @@ dependencies {
 
     // Çevrimdışı Önbellekli Harita (API anahtarı gerektirmez): OpenStreetMap (osmdroid)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    // Birim Testleri (Güvenlik / Şifreleme / CSV Gizlilik Doğrulaması)
+    testImplementation("junit:junit:4.13.2")
 }

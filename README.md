@@ -3,12 +3,13 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?logo=android&logoColor=white)
 ![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Architecture-MVVM%20%2B%20Offline--First-D97706)
-![Database](https://img.shields.io/badge/Database-Room%20v6%20%2B%20Firestore-16A34A)
+![Database](https://img.shields.io/badge/Database-SQLCipher%20Room%20v7%20%2B%20Firestore-16A34A)
+![Security](https://img.shields.io/badge/Security-Android%20Keystore%20AES--256--GCM-DC2626)
 ![Release](https://img.shields.io/badge/Version-1.6%20(Code%208)%20Production--Ready-B45309)
 
 > **Gezginci, profesyonel ve hobi arıcılar için her yerde kesintisiz çalışan; bulut yedekleme, canlı hava/harita ve şebekesiz arazide dahi tam çevrimdışı (Offline-First) destek sunan reklamsız ve güvenli Android arılık yönetim platformu.**
 >
-> **Paket Kimliği:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.6` (`versionCode = 8`, Room `v6`) &nbsp;|&nbsp; **Geliştirici:** Ferhat Kerelti
+> **Paket Kimliği:** `com.ferhat.kovantakip` &nbsp;|&nbsp; **Sürüm:** `1.6` (`versionCode = 8`, SQLCipher Room `v7`) &nbsp;|&nbsp; **Geliştirici:** Ferhat Kerelti
 
 ---
 
@@ -27,7 +28,7 @@ Modern arıcılık işletmeleri, gezginci üreticiler ve hobi arıcıları; onla
 
 Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimarisi üzerine inşa edilmiştir:
 
-- **Yerel Birincil Depolama (`Room v6` / SQLite):** Tüm okuma ve yazma işlemleri doğrudan cihaz içi ilişkisel veritabanı üzerinden yürütülür; şebeke kesintilerinde gecikme, veri kaybı veya çökme yaşanmaz.
+- **Şifreli Yerel Birincil Depolama (`SQLCipher` + `Room v7`):** Tüm okuma ve yazma işlemleri cihaz içi **AES-256 şifreli** SQLite veritabanı üzerinden yürütülür; şifreleme anahtarı **Android Keystore** donanım destekli AES-256-GCM anahtarıyla korunur. Eski sürümden yükselten kullanıcıların veritabanı veri kaybı olmadan otomatik şifrelenir.
 - **Hesapsız Kullanım (Misafir Modu):** Kullanıcı dilerse hesap oluşturmadan yalnızca cihaz içi depolamayla uygulamanın tüm çekirdek özelliklerini kullanabilir.
 - **Çift Kayıtsız Akıllı Eşitleme (`Mutex` + `WorkManager`):** Oturum açılmışsa `NetworkSyncMonitor` ve `KovanSyncWorker`, bağlantı geri geldiğinde `KovanRepository` içindeki **`Mutex` kilidi** ve zaman damgası/fark kontrolüyle yalnızca eşitlenmemiş kayıtları (`senkronize_edildi_mi = 0`) tekil olarak **Cloud Firestore**'a yedekler.
 - **Sunucusuz Yerel Bildirimler:** Periyodik bakım hatırlatmaları (`Kapalı / 3g / 7g / 14g / Özel 1–90g`) Android `AlarmManager`, `ReminderReceiver` ve `BootReminderReceiver` ile internet gerekmeden çalışır; cihaz yeniden başlatıldığında alarmlar otomatik geri yüklenir.
@@ -47,7 +48,7 @@ Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimar
 | **GPS Konumu & Arılık Haritası** | Sağlıklı (yeşil) / Uyarı (kırmızı) numaralı harita pinleri, özet karttan detay ve `geo:` yol tarifi, GPS kapalıyken **Haritadan Elle Pinle** yedeği |
 | **İnternetsiz Hatırlatıcı** | Kovan bazlı periyodik `AlarmManager` bildirimleri, cihaz açılışında otomatik yeniden kurulum ve hızlı doğrulama için `Test (10 sn)` tetikleyicisi |
 | **81 İl Hava & Sezon Rehberi** | Türkiye'nin 81 ili veya kovan GPS koordinatına en yakın il üzerinden anlık hava koşulları, kovan açma uygunluk uyarısı ve 7 arıcılık bölgesine göre aylık bal mevsimi / Varroa ilaçlama rehberi |
-| **Çevrimdışı CSV / Excel Raporu** | UTF-8 BOM + `;` ayırıcılı **Kovan Özeti** ve **Bakım Geçmişi** `.csv` üretimi; `FileProvider` ile paylaşım veya SAF ile cihaza doğrudan kaydetme |
+| **Yetkili & Güvenli CSV Raporu** | Yalnızca oturum açmış yetkili kullanıcılara açık, biyometrik/ekran kilidi veya şifre doğrulamalı **Kovan Özeti** & **Bakım Geçmişi** CSV üretimi; 3 kademeli konum gizliliği (*Konumu Gizle*, *Yaklaşık ~1.1 km / İl*, *Tam GPS — Dış Paylaşım Kapalı*) |
 | **Hesap, Tema & Güncelleme** | Sekmeli Giriş/Kayıt (*Ad Soyad*), Şifremi Unuttum, yerel profil fotoğrafı, **Açık / Koyu Tema**, uygulama içi kalıcı **Hesap Silme** ve **Google Play In-App Flexible Update** (`onResume` + manuel kontrol) |
 
 ---
@@ -63,24 +64,25 @@ Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimar
 | **Sunum (`ui/`)** | `HomeActivity`, `AddHiveActivity`, `HiveDetailActivity`, `AddInspectionActivity`, `InspectionHistoryActivity`, `ApiaryMapActivity`, `ProfileActivity`, `AuthActivity`, `PlayUpdateHelper` | ViewBinding tabanlı Material 3 arayüz, Eldiven Modu, Açık/Koyu Tema, harita etkileşimleri ve uygulama içi güncelleme akışı |
 | **Durum Yönetimi (`viewmodel/`)** | `KovanViewModel`, `BakimViewModel`, `AuthViewModel` | Yaşam döngüsüne duyarlı `LiveData` akışları, coroutine yönetimi ve UI durum koordinasyonu |
 | **Veri Karar Merkezi (`data/`)** | `KovanRepository` | Offline-first orkestrasyon, `Mutex` kilitli bulut eşitleme ve atomik hesap/veri silme |
-| **Yerel Katman (`data/local/`)** | `KovanTakipDatabase` (Room `v6`), `KovanDao`, `BakimKaydiDao`, `KullaniciDao`, `SessionManager`, `SesliNotManager`, `CsvExportHelper` | SQLite kalıcılığı (`MIGRATION_1..6`), yerel `.m4a` ses yönetimi, `PBKDF2` yerel doğrulama ve çevrimdışı CSV üretimi |
+| **Yerel Katman (`data/local/`)** | `KovanTakipDatabase` (SQLCipher Room `v7`), `DatabaseKeyManager`, `CoordinateCrypto`, `KovanDao`, `BakimKaydiDao`, `KullaniciDao`, `SessionManager`, `SesliNotManager`, `CsvExportHelper` | SQLCipher AES-256 tam DB şifreleme, Android Keystore GPS şifreleme (`MIGRATION_1..7`), yerel `.m4a` ses yönetimi, `PBKDF2` yerel doğrulama ve konum korumalı CSV üretimi |
 | **Bildirim (`notification/`)** | `BakimHatirlatmaScheduler`, `ReminderReceiver`, `BootReminderReceiver` | İnternetsiz `AlarmManager` zamanlaması ve yeniden başlatma koruması |
 | **Bulut & Uzak (`data/remote/`, `data/sync/`)** | `FirebaseCloudService`, `NetworkHelper`, `NetworkSyncMonitor`, `KovanSyncWorker`, `WeatherSeasonHelper` | İsteğe bağlı Firebase Auth/Firestore yedekleme (`WorkManager`) ve 81 il Open-Meteo hava sorgusu |
 
-### Yerel Veritabanı Şeması (`Room v6`)
+### Yerel Veritabanı Şeması (`SQLCipher` + `Room v7`)
 - **`kullanicilar`:** `user_id` *(PK)*, `email`, `olusturma_tarihi`, `son_senkronizasyon`
-- **`kovanlar`:** `kovan_id` *(PK)*, `user_id` *(FK, CASCADE)*, `kovan_no_adi`, `cerceve_sayisi`, `maks_cerceve`, `ana_ari_var_mi`, `hastalik_var_mi`, `hastalik_turu`, `koloni_gucu`, `bal_polen_durumu`, `son_ogul_tarihi`, `son_bakim_tarihi`, `sira_no`, `son_sesli_not_yolu`, `son_bakim_notu`, `son_yapilan_islemler`, `enlem`, `boylam`, `hatirlatma_periyot_gun`, `sonraki_hatirlatma_tarihi`, `senkronize_edildi_mi`
+- **`kovanlar`:** `kovan_id` *(PK)*, `user_id` *(FK, CASCADE)*, `kovan_no_adi`, `cerceve_sayisi`, `maks_cerceve`, `ana_ari_var_mi`, `hastalik_var_mi`, `hastalik_turu`, `koloni_gucu`, `bal_polen_durumu`, `son_ogul_tarihi`, `son_bakim_tarihi`, `sira_no`, `son_sesli_not_yolu`, `son_bakim_notu`, `son_yapilan_islemler`, `enlem_sifreli` *(AES-256-GCM)*, `boylam_sifreli` *(AES-256-GCM)*, `hatirlatma_periyot_gun`, `sonraki_hatirlatma_tarihi`, `senkronize_edildi_mi`
 - **`bakim_kayitlari`:** `kayit_id` *(PK)*, `kovan_id` *(FK, CASCADE)*, `user_id` *(FK, CASCADE)*, `bakim_tarihi`, `cerceve_sayisi`, `ana_ari_durumu`, `hastalik_durumu`, `hastalik_turu`, `ogul_durumu`, `koloni_gucu`, `bal_polen_durumu`, `besleme_yapildi_mi`, `ilaclama_yapildi_mi`, `kat_islemi_yapildi_mi`, `diger_islem`, `bakim_notu`, `sesli_not_yolu`, `senkronize_edildi_mi`
 
 ---
 
 ## 5. Güvenlik, Gizlilik ve KVKK Uyumu (Üretim Standartları)
 
-- **Owner-Only Bulut Erişim Kontrolü ([`firestore.rules`](firestore.rules)):** `request.auth.uid == userId` kuralı, alan tipi/sınır şema doğrulaması ve tanımsız tüm yollara varsayılan erişim reddi (`allow read, write: if false`).
-- **Uygulama İçi ve Web Üzerinden Kalıcı Hesap Silme:** Google Play Hesap Silme Politikası ve 6698 sayılı KVKK uyarınca *Profil ve Ayarlar → Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil* ile Firebase Auth hesabı, Cloud Firestore yedekleri, yerel Room veritabanı (`CASCADE`), sesli notlar, profil fotoğrafı ve alarmlar tek adımda silinir (gerekirse şifre yeniden doğrulamasıyla).
-- **Ağ ve Cihaz Sertleştirmesi:** `android:usesCleartextTraffic="false"` (yalnızca şifreli HTTPS), `android:allowBackup="false"` (yedek sızıntı koruması), çevrimdışı giriş doğrulamasında 120.000 turlu tuzlu **`PBKDF2WithHmacSHA256`** + sabit zamanlı karşılaştırma.
-- **Release Kod Koruma (R8 / ProGuard):** `isMinifyEnabled = true` ve `isShrinkResources = true` ile optimize edilmiş üretim çıktısı ([`app/proguard-rules.pro`](app/proguard-rules.pro)) ve Play Console çökme analizi için `mapping.txt` desteği.
-- **Yerel Gizlilik Garantisi:** Sesli notlar (`.m4a`), profil fotoğrafı ve CSV dışa aktarımları yalnızca cihaz içi korumalı alanda tutulur; reklam veya izleme SDK'sı içermez.
+- **Tam Yerel Veritabanı Şifreleme (`SQLCipher` + `Android Keystore`):** `kovan_takip.db` dosyası **SQLCipher AES-256** ile şifrelenir; 256-bit veritabanı parolası `AndroidKeyStore` içindeki donanım destekli AES-256-GCM ana anahtarıyla (`DatabaseKeyManager`) sarılır ve düz metin olarak asla diske yazılmaz.
+- **Çift Katmanlı GPS Konum Koruması (`CoordinateCrypto`):** Kovan hırsızlığı riskine karşı enlem/boylam değerleri SQLCipher'a ek olarak ayrı bir Android Keystore AES-256-GCM anahtarıyla (`enlem_sifreli`, `boylam_sifreli`) her yazmada benzersiz 12-bayt IV ile şifrelenir; Open-Meteo hava sorgularında dahi tam koordinat yerine ~1.1 km yuvarlanmış konum gönderilir.
+- **Yetkili & Konum Gizliliği Korumalı CSV Dışa Aktarım:** Yalnızca oturum açmış yetkili hesaplara açıktır; öncesinde `BiometricPrompt` (parmak izi / yüz / ekran kilidi) veya çevrimdışı `PBKDF2` şifre doğrulaması ister. Varsayılan olarak GPS konumları gizlenir, isteğe bağlı ~1.1 km yuvarlanmış yaklaşık konum seçilebilir; tam GPS içeren kişisel yedeklerde 3. parti uygulamalara paylaşım kapatılır.
+- **Owner-Only & Deny-by-Default Bulut Erişim Kontrolü ([`firestore.rules`](firestore.rules)):** `request.auth.uid == userId` kuralı, alan tipi/sınır şema doğrulaması ve tanımsız tüm yollara varsayılan erişim reddi (`allow read, write: if false`). Canlı proje üzerinde **12/12 otomatik güvenlik testi** ile doğrulanmıştır ([`docs/GUVENLIK_TEST_RAPORU.md`](docs/GUVENLIK_TEST_RAPORU.md), [`security-tests/`](security-tests/)).
+- **Uygulama İçi ve Web Üzerinden Kalıcı Hesap Silme:** Google Play Hesap Silme Politikası ve 6698 sayılı KVKK uyarınca *Profil ve Ayarlar → Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil* ile Firebase Auth hesabı, Cloud Firestore yedekleri, yerel şifreli Room veritabanı (`CASCADE`), sesli notlar, profil fotoğrafı ve alarmlar tek adımda silinir (gerekirse şifre yeniden doğrulamasıyla).
+- **Ağ, Cihaz ve Kod Sertleştirmesi:** `usesCleartextTraffic="false"`, `allowBackup="false"`, 120.000 turlu tuzlu `PBKDF2WithHmacSHA256`, R8/ProGuard kod koruma ([`app/proguard-rules.pro`](app/proguard-rules.pro)) ve sıfır reklam/izleme SDK'sı.
 - **Gizlilik Politikası & KVKK Aydınlatma Metni:** [privacy-policy.html](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html) &nbsp;|&nbsp; [Hesap Silme Yönergesi](https://ferhat-kerelti.github.io/KovanTakipUygulamasi/privacy-policy.html#hesap-silme)
 
 ---
@@ -111,9 +113,9 @@ Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimar
 
 ## 7. Sürüm Geçmişi ve Dokümantasyon
 
-- **`v1.6` (`versionCode = 8`, Üretim Hazır):** Uygulama içi kalıcı Hesap Silme (Firebase Auth + Firestore + Room + yerel dosyalar/alarmlar), `allowBackup="false"`, `usesCleartextTraffic="false"`, tuzlu `PBKDF2WithHmacSHA256`, R8/ProGuard kod koruma ve KVKK uyumlu gizlilik politikası.
+- **`v1.6` (`versionCode = 8`, Room `v7`, Üretim Hazır):** SQLCipher AES-256 tam veritabanı şifreleme + Android Keystore anahtar yönetimi, alan bazlı AES-256-GCM GPS koordinat şifreleme, yetkili (Biyometrik/PIN/Şifre) ve 3 kademeli konum korumalı CSV dışa aktarımı, canlı 12/12 Firestore güvenlik testi, uygulama içi kalıcı Hesap Silme, `allowBackup="false"`, `usesCleartextTraffic="false"`, `PBKDF2WithHmacSHA256`, R8/ProGuard ve KVKK uyumlu gizlilik politikası.
 - **`v1.5` (`versionCode = 7`, Room `v6`):** Kovan GPS Konumu & OpenStreetMap Arılık Haritası (GPS'siz **Haritadan Elle Pinle**), internetsiz `AlarmManager` hatırlatmaları (`Test 10 sn`), 81 il destekli Saha Hava & Bölgesel Sezon Rehberi, çevrimdışı CSV/Excel raporlama ve gelişmiş `onResume` / manuel Play güncelleme kontrolü.
 - **`v1.2 – v1.4` (`versionCode = 3–5`):** Sekmeli Giriş/Kayıt + Şifremi Unuttum, arama ve Uyarı Olan filtresi, sürükle-bırak sıralama, Kraliçe Arı terminolojisi, hastalık türü, sınırsız 10'ar çerçeve, Açık/Koyu Tema, Play In-App Flexible Update ve ayrıştırılmış Kovan/Bakım formları.
 - **`v1.0 – v1.1` (`versionCode = 1–2`):** Offline-First Room mimarisi, Eldiven Modu bakım, sesli not, Firebase Auth/Firestore `Mutex` eşitleme ve Google Play Dahili / Kapalı Test yayınları.
 
-**Ek Belgeler:** [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md) &nbsp;|&nbsp; [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md) &nbsp;|&nbsp; [`docs/privacy-policy.html`](docs/privacy-policy.html)
+**Ek Belgeler:** [`docs/GUVENLIK_TEST_RAPORU.md`](docs/GUVENLIK_TEST_RAPORU.md) &nbsp;|&nbsp; [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md) &nbsp;|&nbsp; [`docs/AI_GUNLUGU_VE_HATALAR.md`](docs/AI_GUNLUGU_VE_HATALAR.md) &nbsp;|&nbsp; [`docs/privacy-policy.html`](docs/privacy-policy.html)

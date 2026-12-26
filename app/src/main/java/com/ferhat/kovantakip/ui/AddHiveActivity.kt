@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.ferhat.kovantakip.R
+import com.ferhat.kovantakip.data.local.EncryptedCoord
 import com.ferhat.kovantakip.databinding.ActivityAddHiveBinding
 import com.ferhat.kovantakip.model.KovanEntity
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
@@ -305,8 +306,8 @@ class AddHiveActivity : AppCompatActivity() {
                         hastalikTuru = hastalikTuru,
                         koloniGucu = koloniGucu,
                         balPolenDurumu = balPolenDurumu,
-                        enlem = enlem,
-                        boylam = boylam,
+                        enlemSifreli = EncryptedCoord.of(enlem),
+                        boylamSifreli = EncryptedCoord.of(boylam),
                         hatirlatmaPeriyotGun = hatirlatmaPeriyotGun
                     )
                 )
