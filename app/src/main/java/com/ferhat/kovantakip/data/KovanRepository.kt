@@ -88,6 +88,10 @@ class KovanRepository(
         get() = sessionManager.seciliBolgeKodu
         set(value) { sessionManager.seciliBolgeKodu = value }
 
+    var haritaTuru: Int
+        get() = sessionManager.haritaTuru
+        set(value) { sessionManager.haritaTuru = value }
+
     fun getProfilePhotoPath(): String? =
         sessionManager.getProfilePhotoPath(activeUserId())
 

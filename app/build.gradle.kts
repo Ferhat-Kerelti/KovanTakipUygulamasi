@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("com.google.devtools.ksp")
@@ -8,6 +10,14 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
+
+val localProps = Properties().apply {
+    val lpFile = rootProject.file("local.properties")
+    if (lpFile.exists()) {
+        lpFile.inputStream().use { load(it) }
+    }
+}
+val mapsApiKey: String = localProps.getProperty("MAPS_API_KEY", "").trim()
 
 android {
     namespace = "com.ferhat.kovantakip"
@@ -20,6 +30,7 @@ android {
         versionCode = 8
         versionName = "1.6"
 
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -84,8 +95,8 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
 
-    // Çevrimdışı Önbellekli Harita (API anahtarı gerektirmez): OpenStreetMap (osmdroid)
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Modern Vektör Harita (60 FPS + Uydu / Hibrit / Arazi): Google Maps SDK for Android
+    implementation("com.google.android.gms:play-services-maps:19.1.0")
 
     // Birim Testleri (Güvenlik / Şifreleme / CSV Gizlilik Doğrulaması)
     testImplementation("junit:junit:4.13.2")

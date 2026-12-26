@@ -32,7 +32,7 @@ Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimar
 - **Hesapsız Kullanım (Misafir Modu):** Kullanıcı dilerse hesap oluşturmadan yalnızca cihaz içi depolamayla uygulamanın tüm çekirdek özelliklerini kullanabilir.
 - **Çift Kayıtsız Akıllı Eşitleme (`Mutex` + `WorkManager`):** Oturum açılmışsa `NetworkSyncMonitor` ve `KovanSyncWorker`, bağlantı geri geldiğinde `KovanRepository` içindeki **`Mutex` kilidi** ve zaman damgası/fark kontrolüyle yalnızca eşitlenmemiş kayıtları (`senkronize_edildi_mi = 0`) tekil olarak **Cloud Firestore**'a yedekler.
 - **Sunucusuz Yerel Bildirimler:** Periyodik bakım hatırlatmaları (`Kapalı / 3g / 7g / 14g / Özel 1–90g`) Android `AlarmManager`, `ReminderReceiver` ve `BootReminderReceiver` ile internet gerekmeden çalışır; cihaz yeniden başlatıldığında alarmlar otomatik geri yüklenir.
-- **Önbellekli Harita ve GPS'siz Konumlandırma:** API anahtarı gerektirmeyen **OpenStreetMap (`osmdroid`)** kareleri uygulama içi özel alanda önbelleklenir. Uydu GPS'inin kapalı veya izinsiz olduğu durumlarda dahi **Haritadan Elle Pinle** akışıyla kovan konumu kaydedilebilir.
+- **Modern Vektör Harita ve GPS'siz Konumlandırma:** **Google Maps SDK for Android** (60 FPS vektör + **Standart / Hibrit Uydu / Arazi** modları + Koyu Tema stili) kullanılır. Uydu GPS'inin kapalı veya izinsiz olduğu durumlarda dahi **Haritadan Elle Pinle** akışıyla kovan konumu kaydedilebilir.
 - **Kısıtı Bozmayan İsteğe Bağlı Hava Rehberi:** Ana sayfadaki **Saha Hava & Sezon Rehberi**, internet bağlantısı yokken sıfır ağ isteği yapar ve yerel önbellek / çevrimdışı bölgesel takvim gösterir; yalnızca internet mevcutken Open-Meteo üzerinden anlık hava verisi çeker.
 - **Çevrimdışı Raporlama:** Kovan özeti ve bakım geçmişi kayıtları internet bağlantısı olmadan Türkçe Excel uyumlu **UTF-8 BOM CSV** olarak dışa aktarılır.
 
@@ -45,7 +45,7 @@ Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimar
 | **Eldiven Modu Bakım & Sesli Not** | Büyük butonlu oğul takibi, yapılan işlemler (*Besleme, İlaçlama, Kat İşlemi*, özel işlem), yazılı gözlem ve yerel `.m4a` sesli not kaydı / doğrudan karttan oynatma ve silme |
 | **Kapsamlı Kovan Sicili** | 10'un katları şeklinde sınırsız çerçeve kapasitesi, Kraliçe Arı durumu, hastalık/zararlı türü (*Varroa, Nosema, Kireç* vb.), koloni gücü, bal/polen stoğu ve kronolojik bakım geçmişi |
 | **Akıllı Listeleme & Sıralama** | Kovan adı/not/hastalık araması, tek dokunuşla **Uyarı Olan** kovan filtresi ve `ItemTouchHelper` ile kalıcı sürükle-bırak sıralama |
-| **GPS Konumu & Arılık Haritası** | Sağlıklı (yeşil) / Uyarı (kırmızı) numaralı harita pinleri, özet karttan detay ve `geo:` yol tarifi, GPS kapalıyken **Haritadan Elle Pinle** yedeği |
+| **GPS Konumu & Arılık Haritası** | Google Maps 60 FPS vektör harita, tek tıkla **Standart / Hibrit Uydu / Arazi** görünümü, sağlıklı (yeşil) / uyarı (kırmızı) numaralı pinler, özet karttan detay ve `geo:` yol tarifi, GPS kapalıyken **Haritadan Elle Pinle** yedeği |
 | **İnternetsiz Hatırlatıcı** | Kovan bazlı periyodik `AlarmManager` bildirimleri, cihaz açılışında otomatik yeniden kurulum ve hızlı doğrulama için `Test (10 sn)` tetikleyicisi |
 | **81 İl Hava & Sezon Rehberi** | Türkiye'nin 81 ili veya kovan GPS koordinatına en yakın il üzerinden anlık hava koşulları, kovan açma uygunluk uyarısı ve 7 arıcılık bölgesine göre aylık bal mevsimi / Varroa ilaçlama rehberi |
 | **Yetkili & Güvenli CSV Raporu** | Yalnızca oturum açmış yetkili kullanıcılara açık, biyometrik/ekran kilidi veya şifre doğrulamalı **Kovan Özeti** & **Bakım Geçmişi** CSV üretimi; 3 kademeli konum gizliliği (*Konumu Gizle*, *Yaklaşık ~1.1 km / İl*, *Tam GPS — Dış Paylaşım Kapalı*) |
@@ -100,8 +100,8 @@ Uygulamanın tüm veri akışı **Offline-First (Single Source of Truth)** mimar
    git clone https://github.com/Ferhat-Kerelti/KovanTakipUygulamasi.git
    cd KovanTakipUygulamasi
    ```
-2. *(İsteğe bağlı — Bulut Yedekleme)* Firebase projenizden aldığınız `google-services.json` dosyasını `app/` dizinine yerleştirin ve [`firestore.rules`](firestore.rules) kurallarını yayınlayın (ayrıntılar: [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md)).
-   - *Not:* `google-services.json` olmadan da proje sıfır hatayla derlenir ve tam çevrimdışı (Misafir/Yerel) modda çalışır.
+2. *(İsteğe bağlı — Bulut Yedekleme ve Google Maps)* Firebase projenizden aldığınız `google-services.json` dosyasını `app/` dizinine yerleştirin, [`firestore.rules`](firestore.rules) kurallarını yayınlayın ve proje kökündeki `local.properties` dosyasına `MAPS_API_KEY=<Google_Maps_Android_API_Anahtarınız>` satırını ekleyin (ayrıntılar: [`docs/FIREBASE_KURULUM.md`](docs/FIREBASE_KURULUM.md)).
+   - *Not:* `local.properties` ve `google-services.json` `.gitignore` ile sürüm kontrolü dışında tutulur; anahtarlar asla repoya dahil edilmez.
 3. Debug veya R8 korumalı Release derlemesi alın:
    ```bash
    ./gradlew assembleDebug

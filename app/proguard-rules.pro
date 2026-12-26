@@ -25,11 +25,9 @@
 -keep class com.ferhat.kovantakip.data.sync.KovanSyncWorker { *; }
 -keep class com.ferhat.kovantakip.notification.** { *; }
 
-# OpenStreetMap (osmdroid) harita motoru
--keep class org.osmdroid.** { *; }
--dontwarn org.osmdroid.**
--dontwarn org.slf4j.**
--dontwarn org.apache.http.**
+# Google Maps SDK for Android
+-keep class com.google.android.gms.maps.** { *; }
+-dontwarn com.google.android.gms.maps.**
 
 # Google Play Core (Uygulama İçi Esnek Güncelleme)
 -keep class com.google.android.play.core.** { *; }

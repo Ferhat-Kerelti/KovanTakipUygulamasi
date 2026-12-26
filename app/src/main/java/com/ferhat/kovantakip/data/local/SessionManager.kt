@@ -61,6 +61,11 @@ class SessionManager(context: Context) {
         get() = prefs.getString(KEY_SECILI_BOLGE, "AUTO") ?: "AUTO"
         set(value) = prefs.edit().putString(KEY_SECILI_BOLGE, value).apply()
 
+    // 1 = Standart, 4 = Hibrit Uydu, 3 = Arazi (GoogleMap.MAP_TYPE_*)
+    var haritaTuru: Int
+        get() = prefs.getInt(KEY_HARITA_TURU, 1)
+        set(value) = prefs.edit().putInt(KEY_HARITA_TURU, value).apply()
+
     fun applySavedTheme() {
         val mode = if (koyuTemaAcik) {
             AppCompatDelegate.MODE_NIGHT_YES
@@ -225,6 +230,7 @@ class SessionManager(context: Context) {
         private const val KEY_KOYU_TEMA = "pref_koyu_tema"
         private const val KEY_HAVA_DURUMU_ONERISI = "pref_hava_durumu_onerisi"
         private const val KEY_SECILI_BOLGE = "pref_secili_bolge"
+        private const val KEY_HARITA_TURU = "pref_harita_turu"
         private const val PROFILE_PHOTO_PREFIX = "profile_photo_"
         private const val DISPLAY_NAME_PREFIX = "display_name_"
         private const val CRED_PASS_PREFIX = "local_pass_"

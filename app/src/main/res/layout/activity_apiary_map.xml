@@ -77,8 +77,9 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <org.osmdroid.views.MapView
-            android:id="@+id/mapView"
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/mapFragment"
+            android:name="com.google.android.gms.maps.SupportMapFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
@@ -134,18 +135,43 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Konumuma Git Butonu -->
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/fabMyLocation"
+        <!-- Sağ Üst Kontroller: Konumuma Git + Harita/Uydu/Arazi Geçişi -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
             android:layout_margin="12dp"
-            android:contentDescription="Mevcut GPS Konumuma Git"
-            android:src="@drawable/ic_my_location"
-            app:backgroundTint="@color/surface_white"
-            app:fabSize="mini"
-            app:tint="@color/amber_primary" />
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fabMyLocation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="Mevcut GPS Konumuma Git"
+                android:src="@drawable/ic_my_location"
+                app:backgroundTint="@color/surface_white"
+                app:fabSize="mini"
+                app:tint="@color/amber_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMapType"
+                style="@style/Widget.Material3.Button.ElevatedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginTop="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="Harita"
+                android:textColor="@color/text_dark"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/surface_white"
+                app:cornerRadius="12dp"
+                app:elevation="3dp" />
+        </LinearLayout>
 
         <!-- Konumsuz Kovanlar Bilgi Kartı (Genel Görünümde hiç GPS yoksa) -->
         <com.google.android.material.card.MaterialCardView

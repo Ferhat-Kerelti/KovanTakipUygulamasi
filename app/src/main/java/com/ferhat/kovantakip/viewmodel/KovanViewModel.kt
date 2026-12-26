@@ -72,6 +72,10 @@ class KovanViewModel(application: Application) : AndroidViewModel(application) {
         get() = repository.seciliBolgeKodu
         set(value) { repository.seciliBolgeKodu = value }
 
+    var haritaTuru: Int
+        get() = repository.haritaTuru
+        set(value) { repository.haritaTuru = value }
+
     fun activeUserId(): String = repository.activeUserId()
     fun currentDisplayName(): String? = repository.currentDisplayName()
     fun getProfilePhotoPath(): String? = repository.getProfilePhotoPath()

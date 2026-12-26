@@ -10,12 +10,11 @@ import com.ferhat.kovantakip.data.remote.FirebaseCloudService
 import com.ferhat.kovantakip.data.sync.NetworkSyncMonitor
 import com.ferhat.kovantakip.data.sync.SyncScheduler
 import com.ferhat.kovantakip.notification.BakimHatirlatmaScheduler
+import com.google.android.gms.maps.MapsInitializer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.osmdroid.config.Configuration
-import java.io.File
 
 class KovanTakipApp : Application() {
 
@@ -54,12 +53,10 @@ class KovanTakipApp : Application() {
         }
         sessionManager.applySavedTheme()
 
-        // OpenStreetMap (osmdroid) önbelleğini uygulama içi özel alana yönlendir (depolama izni gerekmez)
-        val osmConfig = Configuration.getInstance()
-        osmConfig.userAgentValue = packageName
-        val osmBase = File(cacheDir, "osmdroid")
-        osmConfig.osmdroidBasePath = osmBase
-        osmConfig.osmdroidTileCache = File(osmBase, "tiles")
+        // Google Maps yeni nesil vektör işleyiciyi önceden ısıt (harita açılışında sıfır donma)
+        runCatching {
+            MapsInitializer.initialize(applicationContext, MapsInitializer.Renderer.LATEST, null)
+        }
 
         // Çevrimdışı bakım hatırlatma kanalı ve aktif alarmları doğrula
         BakimHatirlatmaScheduler.createNotificationChannel(this)

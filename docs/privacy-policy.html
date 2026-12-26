@@ -151,7 +151,7 @@
         <ul>
             <li><strong>Reklam ve Veri Satışı Yoktur:</strong> Uygulamada hiçbir reklam ağı (AdMob vb.) veya kullanıcı takip SDK'sı bulunmaz; verileriniz satılmaz ve pazarlama amacıyla üçüncü taraflarla paylaşılmaz.</li>
             <li><strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Yalnızca hesap oluşturan kullanıcıların oturum ve bulut yedekleme verilerini barındırır. Tüm iletişim HTTPS/TLS ile şifrelenir ve <strong>Owner-Only (<code>request.auth.uid == userId</code>)</strong> güvenlik kuralları uygulanır.</li>
-            <li><strong>OpenStreetMap (osmdroid) &amp; Open-Meteo:</strong> Yalnızca harita görselleri ve isteğe bağlı anlık hava verisi için kişisel kimlik bilgisi içermeyen standart HTTPS istekleri yapılır.</li>
+            <li><strong>Google Maps SDK for Android &amp; Open-Meteo:</strong> Harita görünümü (Standart, Uydu/Hibrit, Arazi) Google Play Hizmetleri üzerinden sunulur; isteğe bağlı anlık hava verisi için kişisel kimlik bilgisi içermeyen yuvarlanmış HTTPS sorguları yapılır.</li>
             <li><strong>Cihaz İçi Güvenlik:</strong> Yerel veritabanı <strong>SQLCipher AES-256</strong> ile, GPS koordinatları ek olarak <strong>Android Keystore AES-256-GCM</strong> ile şifrelenir. Uygulama yalnızca şifreli HTTPS bağlantılarına izin verir (<code>usesCleartextTraffic="false"</code>), cihaz yedeğiyle veri sızmasını kapatır (<code>allowBackup="false"</code>) ve çevrimdışı giriş doğrulamasında tuzlu <code>PBKDF2WithHmacSHA256</code> özetleme kullanır.</li>
         </ul>
 

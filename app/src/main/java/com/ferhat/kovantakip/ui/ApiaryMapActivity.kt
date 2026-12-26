@@ -1,13 +1,12 @@
 package com.ferhat.kovantakip.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -22,28 +21,38 @@ import com.ferhat.kovantakip.R
 import com.ferhat.kovantakip.databinding.ActivityApiaryMapBinding
 import com.ferhat.kovantakip.model.KovanEntity
 import com.ferhat.kovantakip.viewmodel.KovanViewModel
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.OnMapReadyCallback
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.android.gms.maps.model.Marker
+import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.BoundingBox
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.overlay.MapEventsOverlay
-import org.osmdroid.views.overlay.Marker
 import java.util.Locale
 
-class ApiaryMapActivity : AppCompatActivity() {
+class ApiaryMapActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private lateinit var binding: ActivityApiaryMapBinding
     private val viewModel: KovanViewModel by viewModels()
+
+    private var googleMap: GoogleMap? = null
+    private val hiveMarkers = mutableListOf<Marker>()
 
     private var pickMode: Boolean = false
     private var focusKovanId: String? = null
     private var tumKovanlar: List<KovanEntity> = emptyList()
     private var manualPinKovan: KovanEntity? = null
     private var selectedKovan: KovanEntity? = null
-    private var pickedPoint: GeoPoint? = null
+    private var pickedPoint: LatLng? = null
     private var pickerMarker: Marker? = null
     private var initialCentered: Boolean = false
+    private var pendingInitPickPoint: LatLng? = null
+    private var pendingCenterGps: Boolean = false
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -51,6 +60,7 @@ class ApiaryMapActivity : AppCompatActivity() {
         val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) {
+            enableMyLocationLayerIfPermitted()
             centerOnCurrentGps()
         } else {
             val permanentlyDenied = !ActivityCompat.shouldShowRequestPermissionRationale(
@@ -73,9 +83,12 @@ class ApiaryMapActivity : AppCompatActivity() {
         pickMode = intent.getBooleanExtra(EXTRA_PICK_MODE, false)
         focusKovanId = intent.getStringExtra(EXTRA_FOCUS_KOVAN_ID)
 
-        setupMap()
         setupUiMode()
         setupListeners()
+        updateMapTypeButtonLabel(normalizeMapType(viewModel.haritaTuru))
+
+        val mapFragment = supportFragmentManager.findFragmentById(R.id.mapFragment) as? SupportMapFragment
+        mapFragment?.getMapAsync(this)
 
         if (!pickMode) {
             observeHives()
@@ -83,56 +96,121 @@ class ApiaryMapActivity : AppCompatActivity() {
             val initLat = intent.getDoubleExtra(EXTRA_INIT_LAT, Double.NaN)
             val initLng = intent.getDoubleExtra(EXTRA_INIT_LNG, Double.NaN)
             if (!initLat.isNaN() && !initLng.isNaN()) {
-                val point = GeoPoint(initLat, initLng)
-                setPickedLocation(point, animate = true)
+                pendingInitPickPoint = LatLng(initLat, initLng)
             } else if (LocationHelper.hasLocationPermission(this)) {
-                centerOnCurrentGps()
+                pendingCenterGps = true
             }
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding.mapView.onResume()
+    override fun onMapReady(map: GoogleMap) {
+        googleMap = map
+
+        val savedType = normalizeMapType(viewModel.haritaTuru)
+        applyMapType(savedType, showToast = false)
+
+        map.uiSettings.apply {
+            isCompassEnabled = true
+            isZoomControlsEnabled = false
+            isMyLocationButtonEnabled = false
+            isMapToolbarEnabled = false
+            isRotateGesturesEnabled = true
+            isTiltGesturesEnabled = true
+        }
+
+        // Varsayılan Türkiye görünümü (Ankara merkezli)
+        map.moveCamera(CameraUpdateFactory.newLatLngZoom(TURKEY_CENTER, 5.8f))
+        enableMyLocationLayerIfPermitted()
+
+        map.setOnMapClickListener { latLng ->
+            if (pickMode || manualPinKovan != null) {
+                setPickedLocation(latLng, animate = false)
+            } else {
+                binding.cardSelectedHive.visibility = View.GONE
+                selectedKovan = null
+            }
+        }
+
+        map.setOnMapLongClickListener { latLng ->
+            if (pickMode || manualPinKovan != null) {
+                setPickedLocation(latLng, animate = false)
+            }
+        }
+
+        map.setOnMarkerClickListener { marker ->
+            val kovan = marker.tag as? KovanEntity ?: return@setOnMarkerClickListener false
+            if (pickMode || manualPinKovan != null) {
+                return@setOnMarkerClickListener false
+            }
+            val bakimGun = viewModel.bakimAraligiGun
+            val uyariVar = kovan.bakimGeciktiMi(bakimGun) || !kovan.anaAriVarMi || kovan.hastalikVarMi
+            showSelectedHiveCard(kovan, uyariVar)
+            map.animateCamera(CameraUpdateFactory.newLatLng(marker.position))
+            true
+        }
+
+        if (pickMode) {
+            pendingInitPickPoint?.let {
+                setPickedLocation(it, animate = true)
+                pendingInitPickPoint = null
+            }
+            if (pendingCenterGps) {
+                pendingCenterGps = false
+                centerOnCurrentGps()
+            }
+        } else if (tumKovanlar.isNotEmpty()) {
+            renderHiveMarkers(tumKovanlar)
+        }
     }
 
-    override fun onPause() {
-        super.onPause()
-        binding.mapView.onPause()
+    @SuppressLint("MissingPermission")
+    private fun enableMyLocationLayerIfPermitted() {
+        val map = googleMap ?: return
+        if (LocationHelper.hasLocationPermission(this)) {
+            runCatching { map.isMyLocationEnabled = true }
+        }
     }
 
-    private fun setupMap() {
-        binding.mapView.setTileSource(TileSourceFactory.MAPNIK)
-        binding.mapView.setMultiTouchControls(true)
-        binding.mapView.controller.setZoom(6.2)
-        // Türkiye varsayılan merkez koordinatı (Ankara)
-        binding.mapView.controller.setCenter(GeoPoint(39.9334, 32.8597))
+    private fun normalizeMapType(raw: Int): Int = when (raw) {
+        GoogleMap.MAP_TYPE_HYBRID -> GoogleMap.MAP_TYPE_HYBRID
+        GoogleMap.MAP_TYPE_TERRAIN -> GoogleMap.MAP_TYPE_TERRAIN
+        else -> GoogleMap.MAP_TYPE_NORMAL
+    }
+
+    private fun applyMapType(type: Int, showToast: Boolean) {
+        val normalized = normalizeMapType(type)
+        viewModel.haritaTuru = normalized
+        val map = googleMap
+        if (map != null) {
+            map.mapType = normalized
+            if (normalized == GoogleMap.MAP_TYPE_NORMAL && viewModel.koyuTemaAcik) {
+                runCatching {
+                    map.setMapStyle(MapStyleOptions.loadRawResourceStyle(this, R.raw.google_map_dark_style))
+                }
+            } else {
+                map.setMapStyle(null)
+            }
+        }
+        updateMapTypeButtonLabel(normalized)
+        if (showToast) {
+            val toastLabel = when (normalized) {
+                GoogleMap.MAP_TYPE_HYBRID -> "Uydu (Hibrit) görünümü açıldı"
+                GoogleMap.MAP_TYPE_TERRAIN -> "Arazi (Topoğrafik) görünümü açıldı"
+                else -> "Standart harita görünümü açıldı"
+            }
+            Toast.makeText(this, toastLabel, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun updateMapTypeButtonLabel(type: Int) {
+        binding.btnMapType.text = when (type) {
+            GoogleMap.MAP_TYPE_HYBRID -> "Uydu"
+            GoogleMap.MAP_TYPE_TERRAIN -> "Arazi"
+            else -> "Harita"
+        }
     }
 
     private fun setupUiMode() {
-        val eventsOverlay = MapEventsOverlay(object : MapEventsReceiver {
-            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
-                if (pickMode || manualPinKovan != null) {
-                    if (p != null) {
-                        setPickedLocation(p, animate = false)
-                    }
-                    return true
-                }
-                binding.cardSelectedHive.visibility = View.GONE
-                selectedKovan = null
-                return false
-            }
-
-            override fun longPressHelper(p: GeoPoint?): Boolean {
-                if ((pickMode || manualPinKovan != null) && p != null) {
-                    setPickedLocation(p, animate = false)
-                    return true
-                }
-                return false
-            }
-        })
-        binding.mapView.overlays.add(0, eventsOverlay)
-
         if (pickMode) {
             binding.tvMapTitle.text = "KOVAN KONUMU SEÇ"
             binding.tvMapSubtitle.text = "Haritada dokunun (GPS gerekmez) veya sağ üstten GPS alın"
@@ -173,8 +251,18 @@ class ApiaryMapActivity : AppCompatActivity() {
             exitManualPinMode()
         }
 
+        binding.btnMapType.setOnClickListener {
+            val nextType = when (normalizeMapType(viewModel.haritaTuru)) {
+                GoogleMap.MAP_TYPE_NORMAL -> GoogleMap.MAP_TYPE_HYBRID
+                GoogleMap.MAP_TYPE_HYBRID -> GoogleMap.MAP_TYPE_TERRAIN
+                else -> GoogleMap.MAP_TYPE_NORMAL
+            }
+            applyMapType(nextType, showToast = true)
+        }
+
         binding.fabMyLocation.setOnClickListener {
             if (LocationHelper.hasLocationPermission(this)) {
+                enableMyLocationLayerIfPermitted()
                 centerOnCurrentGps()
             } else {
                 locationPermissionLauncher.launch(
@@ -200,7 +288,9 @@ class ApiaryMapActivity : AppCompatActivity() {
             val lat = kovan.enlem ?: return@setOnClickListener
             val lng = kovan.boylam ?: return@setOnClickListener
             val label = Uri.encode(kovan.kovanNoAdi)
-            val uri = Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", lat, lng, lat, lng, label))
+            val uri = Uri.parse(
+                String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", lat, lng, lat, lng, label)
+            )
             val mapIntent = Intent(Intent.ACTION_VIEW, uri)
             try {
                 startActivity(mapIntent)
@@ -287,19 +377,18 @@ class ApiaryMapActivity : AppCompatActivity() {
         val lat = kovan.enlem
         val lng = kovan.boylam
         if (lat != null && lng != null) {
-            setPickedLocation(GeoPoint(lat, lng), animate = true)
+            setPickedLocation(LatLng(lat, lng), animate = true)
         } else {
-            pickerMarker?.let { binding.mapView.overlays.remove(it) }
+            pickerMarker?.remove()
             pickerMarker = null
             pickedPoint = null
             binding.tvPickedCoords.text = "Haritada ${kovan.kovanNoAdi} noktasına dokunun (GPS gerekmez)"
             binding.btnConfirmLocation.isEnabled = false
-            binding.mapView.invalidate()
         }
     }
 
     private fun exitManualPinMode() {
-        pickerMarker?.let { binding.mapView.overlays.remove(it) }
+        pickerMarker?.remove()
         pickerMarker = null
         pickedPoint = null
         manualPinKovan = null
@@ -336,49 +425,51 @@ class ApiaryMapActivity : AppCompatActivity() {
     }
 
     private fun renderHiveMarkers(kovanlar: List<KovanEntity>) {
-        // Sadece eski Marker'ları temizle, MapEventsOverlay'i koru
-        binding.mapView.overlays.removeAll { it is Marker }
-
         val konumluKovanlar = kovanlar.filter { it.konumVarMi() }
-        binding.tvMapSubtitle.text = "${konumluKovanlar.size} / ${kovanlar.size} kovan konumlu • Çevrimdışı Önbellek"
+        binding.tvMapSubtitle.text = "${konumluKovanlar.size} / ${kovanlar.size} kovan konumlu • Google Haritalar"
+
+        val map = googleMap ?: return
+
+        hiveMarkers.forEach { it.remove() }
+        hiveMarkers.clear()
 
         if (konumluKovanlar.isEmpty()) {
             binding.cardEmptyMap.visibility = View.VISIBLE
             binding.cardSelectedHive.visibility = View.GONE
-            binding.mapView.invalidate()
             return
         }
 
         binding.cardEmptyMap.visibility = View.GONE
         val bakimGun = viewModel.bakimAraligiGun
-        val points = mutableListOf<GeoPoint>()
+        val points = mutableListOf<LatLng>()
         var focusedHive: KovanEntity? = null
 
         for (kovan in konumluKovanlar) {
             val lat = kovan.enlem ?: continue
             val lng = kovan.boylam ?: continue
-            val point = GeoPoint(lat, lng)
+            val point = LatLng(lat, lng)
             points.add(point)
 
             val uyariVar = kovan.bakimGeciktiMi(bakimGun) || !kovan.anaAriVarMi || kovan.hastalikVarMi
-            val marker = Marker(binding.mapView).apply {
-                position = point
-                title = kovan.kovanNoAdi
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                icon = createPinDrawable(
-                    fillColor = ContextCompat.getColor(
-                        this@ApiaryMapActivity,
-                        if (uyariVar) R.color.toggle_danger else R.color.toggle_ok
-                    ),
-                    label = extractShortBadge(kovan.kovanNoAdi)
-                )
-                setOnMarkerClickListener { _, _ ->
-                    showSelectedHiveCard(kovan, uyariVar)
-                    binding.mapView.controller.animateTo(point)
-                    true
-                }
+            val marker = map.addMarker(
+                MarkerOptions()
+                    .position(point)
+                    .title(kovan.kovanNoAdi)
+                    .anchor(0.5f, 0.5f)
+                    .icon(
+                        createPinBitmapDescriptor(
+                            fillColor = ContextCompat.getColor(
+                                this,
+                                if (uyariVar) R.color.toggle_danger else R.color.toggle_ok
+                            ),
+                            label = extractShortBadge(kovan.kovanNoAdi)
+                        )
+                    )
+            )
+            if (marker != null) {
+                marker.tag = kovan
+                hiveMarkers.add(marker)
             }
-            binding.mapView.overlays.add(marker)
 
             if (kovan.kovanId == focusKovanId) {
                 focusedHive = kovan
@@ -391,28 +482,24 @@ class ApiaryMapActivity : AppCompatActivity() {
             val targetLat = targetHive?.enlem
             val targetLng = targetHive?.boylam
             if (targetHive != null && targetLat != null && targetLng != null) {
-                val p = GeoPoint(targetLat, targetLng)
-                binding.mapView.controller.setZoom(16.0)
-                binding.mapView.controller.setCenter(p)
+                val p = LatLng(targetLat, targetLng)
+                map.animateCamera(CameraUpdateFactory.newLatLngZoom(p, 16f))
                 val uyari = targetHive.bakimGeciktiMi(bakimGun) || !targetHive.anaAriVarMi || targetHive.hastalikVarMi
                 showSelectedHiveCard(targetHive, uyari)
             } else if (points.size == 1) {
-                binding.mapView.controller.setZoom(15.5)
-                binding.mapView.controller.setCenter(points.first())
+                map.animateCamera(CameraUpdateFactory.newLatLngZoom(points.first(), 15.5f))
                 val tek = konumluKovanlar.first()
                 val uyari = tek.bakimGeciktiMi(bakimGun) || !tek.anaAriVarMi || tek.hastalikVarMi
                 showSelectedHiveCard(tek, uyari)
             } else {
-                binding.mapView.post {
-                    runCatching {
-                        val box = BoundingBox.fromGeoPoints(points)
-                        binding.mapView.zoomToBoundingBox(box, true, 120)
-                    }
+                val boundsBuilder = LatLngBounds.Builder()
+                points.forEach { boundsBuilder.include(it) }
+                val paddingPx = (96 * resources.displayMetrics.density).toInt()
+                runCatching {
+                    map.animateCamera(CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), paddingPx))
                 }
             }
         }
-
-        binding.mapView.invalidate()
     }
 
     private fun showSelectedHiveCard(kovan: KovanEntity, uyariVar: Boolean) {
@@ -444,27 +531,28 @@ class ApiaryMapActivity : AppCompatActivity() {
         }
     }
 
-    private fun setPickedLocation(point: GeoPoint, animate: Boolean) {
+    private fun setPickedLocation(point: LatLng, animate: Boolean) {
         pickedPoint = point
-        pickerMarker?.let { binding.mapView.overlays.remove(it) }
+        pickerMarker?.remove()
 
-        val marker = Marker(binding.mapView).apply {
-            position = point
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = createPinDrawable(
-                fillColor = ContextCompat.getColor(this@ApiaryMapActivity, R.color.amber_primary),
-                label = "★"
+        val map = googleMap
+        if (map != null) {
+            pickerMarker = map.addMarker(
+                MarkerOptions()
+                    .position(point)
+                    .anchor(0.5f, 0.5f)
+                    .title("Seçilen Kovan Konumu")
+                    .icon(
+                        createPinBitmapDescriptor(
+                            fillColor = ContextCompat.getColor(this, R.color.amber_primary),
+                            label = "★"
+                        )
+                    )
             )
-            title = "Seçilen Kovan Konumu"
+            if (animate) {
+                map.animateCamera(CameraUpdateFactory.newLatLngZoom(point, 16f))
+            }
         }
-        pickerMarker = marker
-        binding.mapView.overlays.add(marker)
-
-        if (animate) {
-            binding.mapView.controller.setZoom(16.0)
-            binding.mapView.controller.animateTo(point)
-        }
-        binding.mapView.invalidate()
 
         binding.tvPickedCoords.text = "GPS: ${LocationHelper.formatCoordinates(point.latitude, point.longitude)}"
         binding.btnConfirmLocation.isEnabled = true
@@ -475,12 +563,11 @@ class ApiaryMapActivity : AppCompatActivity() {
         LocationHelper.fetchCurrentLocation(this) { loc ->
             if (isFinishing || isDestroyed) return@fetchCurrentLocation
             if (loc != null) {
-                val gp = GeoPoint(loc.latitude, loc.longitude)
+                val point = LatLng(loc.latitude, loc.longitude)
                 if (pickMode || manualPinKovan != null) {
-                    setPickedLocation(gp, animate = true)
+                    setPickedLocation(point, animate = true)
                 } else {
-                    binding.mapView.controller.setZoom(15.5)
-                    binding.mapView.controller.animateTo(gp)
+                    googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(point, 15.5f))
                 }
             } else {
                 handleGpsUnavailable(
@@ -500,9 +587,9 @@ class ApiaryMapActivity : AppCompatActivity() {
         }
     }
 
-    private fun createPinDrawable(fillColor: Int, label: String): Drawable {
+    private fun createPinBitmapDescriptor(fillColor: Int, label: String): BitmapDescriptor {
         val density = resources.displayMetrics.density
-        val size = (38 * density).toInt()
+        val size = (40 * density).toInt()
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val cx = size / 2f
@@ -510,7 +597,7 @@ class ApiaryMapActivity : AppCompatActivity() {
         val radius = size / 2f - 2f * density
 
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(70, 0, 0, 0)
+            color = Color.argb(75, 0, 0, 0)
             style = Paint.Style.FILL
         }
         canvas.drawCircle(cx, cy + 1.5f * density, radius, shadowPaint)
@@ -529,17 +616,18 @@ class ApiaryMapActivity : AppCompatActivity() {
 
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = (if (label.length >= 3) 10.5f else 12.5f) * density
+            textSize = (if (label.length >= 3) 10.5f else 13f) * density
             isFakeBoldText = true
             textAlign = Paint.Align.CENTER
         }
         val textY = cy - (textPaint.descent() + textPaint.ascent()) / 2f
         canvas.drawText(label, cx, textY, textPaint)
 
-        return BitmapDrawable(resources, bmp)
+        return BitmapDescriptorFactory.fromBitmap(bmp)
     }
 
     companion object {
+        private val TURKEY_CENTER = LatLng(39.1000, 35.2433)
         const val EXTRA_PICK_MODE = "extra_pick_mode"
         const val EXTRA_FOCUS_KOVAN_ID = "extra_focus_kovan_id"
         const val EXTRA_INIT_LAT = "extra_init_lat"
