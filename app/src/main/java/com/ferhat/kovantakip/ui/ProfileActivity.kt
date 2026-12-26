@@ -79,6 +79,11 @@ class ProfileActivity : AppCompatActivity() {
         renderAccountHeader()
         renderProfilePhoto()
         renderPreferences()
+        val versionName = runCatching {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull().orEmpty().ifBlank { "1.6" }
+        binding.tvAppVersionInfo.text = "Kovan Takip • Sürüm $versionName"
         setupListeners()
         observeData()
         viewModel.profilBilgisiniYukle()

@@ -30,7 +30,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Offline Arılık Asistanı"
+        android:text="Akıllı Arılık Asistanı"
         android:textColor="@color/text_muted"
         android:textSize="16sp" />
 
@@ -44,10 +44,11 @@
         android:indeterminateTint="@color/amber_primary" />
 
     <TextView
+        android:id="@+id/tvSplashVersion"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Yerel Veritabanı Hazır • v1.4"
+        android:text="Şifreli Veritabanı Hazır • v1.6"
         android:textColor="@color/text_muted"
         android:textSize="12sp" />
 

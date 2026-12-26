@@ -768,10 +768,11 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvAppVersionInfo"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Kovan Takip • Sürüm 1.6 (Offline-First)"
+                        android:text="Kovan Takip • Sürüm 1.6"
                         android:textColor="@color/text_muted"
                         android:textSize="14sp" />
 

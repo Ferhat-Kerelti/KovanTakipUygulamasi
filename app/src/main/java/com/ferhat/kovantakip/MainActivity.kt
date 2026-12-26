@@ -23,6 +23,12 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val versionName = runCatching {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull().orEmpty().ifBlank { "1.6" }
+        binding.tvSplashVersion.text = "Şifreli Veritabanı Hazır • v$versionName"
+
         lifecycleScope.launch {
             delay(1600L)
             val hedef = if (authViewModel.isLoggedIn()) {
